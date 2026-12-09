@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Hi {{ g.user.name.split()[0] }}</h1>
+
+{% if stats %}
+<div class="grid" style="margin-bottom:1rem">
+  <div class="stat"><b>{{ "{:,}".format(stats.voters) }}</b><span>voters in file</span></div>
+  <div class="stat"><b>{{ stats.today }}</b><span>attempts today</span></div>
+  <div class="stat"><b>{{ stats.week }}</b><span>attempts this week</span></div>
+  <div class="stat"><b>{{ stats.convos_week }}</b><span>conversations this week</span></div>
+</div>
+{% endif %}
+
+<h2>Your lists</h2>
+<div class="card">
+  {% for l in my_lists %}
+    <a class="list-item" href="{{ url_for('canvass.walk', lid=l.id) if l.kind == 'canvass' else url_for('phone.work', lid=l.id) }}">
+      <span class="pill rose">{{ {'canvass':'Doors','phone':'Calls','text':'Texts'}[l.kind] }}</span>
+      <span class="grow"><span class="title">{{ l.name }}</span><br>
+        <small>{{ l.done or 0 }} of {{ l.total }} done</small>
+        <div class="progress"><i style="width:{{ ((l.done or 0) / l.total * 100) if l.total else 0 }}%"></i></div></span>
+      <span>›</span>
+    </a>
+  {% else %}
+    <p class="muted">No lists assigned to you yet. Sign up for a shift and an organizer will give you one.</p>
+  {% endfor %}
+</div>
+
+<h2>Upcoming shifts</h2>
+<div class="card">
+  {% for e in my_events %}
+    <a class="list-item" href="{{ url_for('events.detail', eid=e.id) }}">
+      <span class="grow"><span class="title">{{ e.title }}</span><br><small>{{ e.starts_at[:16] }} · {{ e.location or '' }}</small></span><span>›</span>
+    </a>
+  {% else %}
+    <p class="muted">You're not signed up for anything. <a href="{{ url_for('events.index') }}">See shifts</a></p>
+  {% endfor %}
+</div>
+
+<p class="muted">You've logged {{ mine.n }} contact attempts and {{ mine.convos or 0 }} conversations. Solidarity!</p>
+{% endblock %}

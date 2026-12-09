@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="row"><h1 class="grow">Reports</h1>
+  <form method="get"><select name="days" onchange="this.form.submit()" style="width:auto">
+    {% for d in [7, 30, 90, 365] %}<option value="{{ d }}" {{ 'selected' if d == days }}>Last {{ d }} days</option>{% endfor %}</select></form></div>
+
+<div class="card">
+  <b>Daily activity</b>
+  <svg id="chart" viewBox="0 0 600 180" style="width:100%;height:auto;margin-top:.5rem" role="img" aria-label="Attempts and conversations per day"></svg>
+  <small class="muted"><span style="color:#d1202f">■</span> attempts &nbsp; <span style="color:#1f7a4d">■</span> conversations</small>
+</div>
+
+<div class="grid" style="margin-bottom:1rem">
+  <div class="stat"><b>{{ daily|sum(attribute='doors') }}</b><span>doors knocked</span></div>
+  <div class="stat"><b>{{ daily|sum(attribute='calls') }}</b><span>calls</span></div>
+  <div class="stat"><b>{{ daily|sum(attribute='texts') }}</b><span>texts</span></div>
+  <div class="stat"><b>{{ daily|sum(attribute='convos') }}</b><span>conversations</span></div>
+</div>
+
+{% for (survey, prompt), rows in support.items() %}
+<div class="card"><b>{{ prompt }}</b> <small class="muted">{{ survey }}</small>
+  {% for r in rows %}{% set pct = (r.n / totals[(survey, prompt)] * 100)|round|int %}
+  <div style="margin:.35rem 0"><div class="row"><span class="grow">{{ r.answer }}</span><small>{{ r.n }} · {{ pct }}%</small></div>
+    <div class="progress"><i style="width:{{ pct }}%"></i></div></div>{% endfor %}
+</div>
+{% endfor %}
+
+<h2>Top volunteers</h2>
+<div class="table-wrap"><table><tr><th>Name</th><th>Attempts</th><th>Conversations</th></tr>
+  {% for l in leaders %}<tr><td>{{ l.name }}</td><td>{{ l.attempts }}</td><td>{{ l.convos }}</td></tr>{% endfor %}</table></div>
+
+<h2>By ward & precinct</h2>
+<div class="table-wrap"><table><tr><th>City</th><th>Ward</th><th>Precinct</th><th>Attempts</th><th>Conversations</th></tr>
+  {% for a in by_area %}<tr><td>{{ a.city }}</td><td>{{ a.ward or '' }}</td><td>{{ a.precinct or '' }}</td><td>{{ a.attempts }}</td><td>{{ a.convos }}</td></tr>{% endfor %}</table></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const data = {{ daily_json|safe }};
+  const svg = document.getElementById("chart");
+  if (!data.length) { svg.innerHTML = '<text x="300" y="90" text-anchor="middle" fill="currentColor" opacity=".5">No activity yet</text>'; return; }
+  const W = 600, H = 180, P = 24, max = Math.max(1, ...data.map(d => d.attempts));
+  const bw = (W - P * 2) / data.length;
+  svg.innerHTML = data.map((d, i) => {
+    const x = P + i * bw, ha = (d.attempts / max) * (H - P * 2), hc = ((d.convos || 0) / max) * (H - P * 2);
+    return `<rect x="${x + 1}" y="${H - P - ha}" width="${Math.max(bw - 2, 1)}" height="${ha}" fill="#d1202f" opacity=".35"><title>${d.d}: ${d.attempts} attempts</title></rect>
+            <rect x="${x + 1}" y="${H - P - hc}" width="${Math.max(bw - 2, 1)}" height="${hc}" fill="#1f7a4d"><title>${d.d}: ${d.convos} conversations</title></rect>`;
+  }).join("") + `<text x="${P}" y="14" font-size="11" fill="currentColor" opacity=".6">max ${max}/day</text>
+     <text x="${P}" y="${H - 6}" font-size="11" fill="currentColor" opacity=".6">${data[0].d}</text>
+     <text x="${W - P}" y="${H - 6}" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">${data[data.length - 1].d}</text>`;
+})();
+</script>
+{% endblock %}

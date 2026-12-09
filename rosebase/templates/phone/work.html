@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ lst.name }}{% endblock %}
+{% block content %}
+<div class="row"><h1 class="grow" style="margin-bottom:.2rem">{{ lst.name }}</h1><small>{{ remaining }} left</small></div>
+<div class="card">
+  <h2 style="margin:0">{{ v|fullname }}</h2>
+  <small>{{ v.city or '' }}{% if age %} · {{ age }}{% endif %} · {{ v.party or '' }}</small>
+  <p>
+  {% if lst.kind == 'text' %}
+    <a class="btn primary big" href="{{ sms_link }}">Open text to {{ v.phone[:3] }}-{{ v.phone[3:6] }}-{{ v.phone[6:] }}</a>
+    <small class="muted">Opens your messaging app with the message filled in. Review it, press send, then log it below.</small>
+  {% else %}
+    <a class="btn primary big" href="tel:+1{{ v.phone }}">Call {{ v.phone[:3] }}-{{ v.phone[3:6] }}-{{ v.phone[6:] }}</a>
+    <small class="muted">Tip: dial *67 first to hide your number.</small>
+  {% endif %}
+  </p>
+  {% for h in history %}<div><small>{{ h.contacted_at[:10] }} · {{ RESULT_LABELS.get(h.result, h.result) }} ({{ h.method }}){% if h.notes %} — {{ h.notes }}{% endif %}</small></div>{% endfor %}
+  {% if v.notes %}<div><small><b>Note:</b> {{ v.notes }}</small></div>{% endif %}
+</div>
+{% if script and lst.kind != 'text' %}<div class="script" style="margin-bottom:.9rem">{{ script }}</div>{% endif %}
+
+<form method="post" action="{{ url_for('phone.log', lid=lst.id, vid=v.id) }}" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="client_uuid" value="{{ attempt_uuid }}">
+  <label>Result</label>
+  <div class="choices">{% for r in results %}<label><input type="radio" name="result" value="{{ r }}" required><span>{{ RESULT_LABELS[r] }}</span></label>{% endfor %}</div>
+  {% if survey %}
+  <div id="survey">
+    {% for q in survey.questions %}
+      <label>{{ q.prompt }}</label>
+      {% if q.kind == 'text' %}<input name="q_{{ q.id }}">
+      {% else %}<div class="choices">{% for o in (['1','2','3','4','5'] if q.kind == 'scale' else q.options) %}
+        <label><input type="radio" name="q_{{ q.id }}" value="{{ o }}"><span>{{ o }}</span></label>{% endfor %}</div>{% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+  <label>Notes</label><textarea name="notes"></textarea>
+  <label>Better phone number (if they gave one)</label><input name="new_phone" inputmode="tel">
+  <p><button class="primary big">Save & next</button></p>
+  <div class="row">
+    <button name="skip" value="1" formnovalidate class="small">Skip for now</button>
+    <button name="stop" value="1" class="small">Save & stop</button>
+  </div>
+</form>
+{% endblock %}

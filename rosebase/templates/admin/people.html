@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}People{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<h1>Volunteers & organizers</h1>
+<details class="card" open><summary><b>Add a person</b></summary>
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="add">
+    <div class="form-grid">
+      <div><label>Name</label><input name="name" required></div>
+      <div><label>Email</label><input name="email" type="email" required></div>
+      <div><label>Phone</label><input name="phone" inputmode="tel"></div>
+      <div><label>Role</label><select name="role">{% for r in roles %}{% if is_admin or r == 'volunteer' %}<option>{{ r }}</option>{% endif %}{% endfor %}</select></div>
+    </div>
+    <p><button class="primary">Add</button> <small class="muted">You'll get a temporary password to give them.</small></p>
+  </form>
+</details>
+<p class="muted"><b>Volunteers</b> only see lists assigned to them. <b>Organizers</b> search voters, cut turf, build lists and run shifts. <b>Admins</b> also import/export data and manage accounts.</p>
+<div class="table-wrap"><table>
+  <tr><th>Name</th><th>Role</th><th>Attempts</th><th>Convos</th><th>Shifts</th><th>Last login</th>{% if is_admin %}<th></th>{% endif %}</tr>
+  {% for u in users %}
+  <tr style="{{ 'opacity:.5' if not u.active }}"><td>{{ u.name }}<br><small>{{ u.email }}</small></td>
+    <td>{% if is_admin %}<form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="role"><input type="hidden" name="user_id" value="{{ u.id }}">
+      <select name="role" onchange="this.form.submit()" style="min-height:32px;padding:.2rem">{% for r in roles %}<option {{ 'selected' if u.role == r }}>{{ r }}</option>{% endfor %}</select></form>{% else %}{{ u.role }}{% endif %}</td>
+    <td>{{ u.attempts }}</td><td>{{ u.convos }}</td><td>{{ u.shifts }}</td><td><small>{{ (u.last_login_at or 'never')[:10] }}</small></td>
+    {% if is_admin %}<td class="row">
+      <form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="reset"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="small">Reset pw</button></form>
+      <form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="toggle"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="small">{{ 'Deactivate' if u.active else 'Reactivate' }}</button></form></td>{% endif %}
+  </tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

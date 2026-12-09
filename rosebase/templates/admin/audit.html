@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<h1>Audit log</h1>
+<p class="muted">Logins, voter views, edits, imports, exports and prints. Last 500 entries.</p>
+<div class="table-wrap"><table><tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>Detail</th><th>IP</th></tr>
+{% for r in rows %}<tr><td><small>{{ r.at }}</small></td><td>{{ r.name or '' }}</td><td>{{ r.action }}</td><td><small>{{ r.detail }}</small></td><td><small>{{ r.ip or '' }}</small></td></tr>{% endfor %}
+</table></div>
+{% endblock %}

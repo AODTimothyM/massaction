@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Turf{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css">
+{% endblock %}
+{% block content %}
+<h1>Cut turf</h1>
+<p class="muted">Draw a shape around the blocks you want (polygon tool, top-left), name it, and save. Dots are households with map coordinates. Then search voters by that turf to build a walk list.</p>
+<div id="map"></div>
+<h2>Saved turf</h2>
+<div class="card" id="turf-list">
+  {% for t in turfs %}
+  <div class="list-item" data-id="{{ t.id }}"><span class="grow">{{ t.name }}</span>
+    <a class="btn small" href="{{ url_for('voters.index', turf_id=t.id) }}">Voters</a>
+    <button class="small" data-del="{{ t.id }}">Delete</button></div>
+  {% else %}<p class="muted" id="no-turf">None yet.</p>{% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script>
+const turfs = {{ turfs|tojson }};
+const map = L.map("map").setView({{ center|tojson }}, 14);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+const saved = L.featureGroup().addTo(map);
+turfs.forEach(t => L.geoJSON(JSON.parse(t.geojson), { style: { color: "#d1202f", weight: 2, fillOpacity: .08 } })
+  .bindTooltip(t.name).addTo(saved));
+if (turfs.length) map.fitBounds(saved.getBounds(), { maxZoom: 15 });
+
+const dots = L.layerGroup().addTo(map);
+async function loadDots() {
+  if (map.getZoom() < 14) { dots.clearLayers(); return; }
+  const b = map.getBounds();
+  const pts = await RB.api(`/api/turf/points?s=${b.getSouth()}&w=${b.getWest()}&n=${b.getNorth()}&e=${b.getEast()}`);
+  dots.clearLayers();
+  pts.forEach(([lat, lng, n]) => L.circleMarker([lat, lng], { radius: Math.min(3 + n, 8), weight: 0, fillOpacity: .7, fillColor: "#333" })
+    .bindTooltip(n + " voter" + (n > 1 ? "s" : "")).addTo(dots));
+}
+map.on("moveend", loadDots); loadDots();
+
+const drawn = new L.FeatureGroup().addTo(map);
+map.addControl(new L.Control.Draw({
+  draw: { polygon: { allowIntersection: false, showArea: false }, rectangle: true,
+          polyline: false, circle: false, marker: false, circlemarker: false },
+  edit: { featureGroup: drawn, remove: false },
+}));
+map.on(L.Draw.Event.CREATED, async (e) => {
+  drawn.addLayer(e.layer);
+  const name = prompt("Name this turf (e.g. “Main South A”)");
+  if (!name) { drawn.removeLayer(e.layer); return; }
+  try {
+    const res = await RB.api("/api/turf", { method: "POST", body: JSON.stringify({ name, geojson: e.layer.toGeoJSON().geometry }) });
+    alert(`Saved “${res.name}” — ${res.voters} voters inside.`);
+    location.reload();
+  } catch (err) { alert("Could not save: " + err.message); drawn.removeLayer(e.layer); }
+});
+document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+  if (!confirm("Delete this turf?")) return;
+  await RB.api("/api/turf/" + b.dataset.del, { method: "DELETE" });
+  location.reload();
+});
+</script>
+{% endblock %}

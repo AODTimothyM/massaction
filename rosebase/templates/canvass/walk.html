@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ lst.name }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+{% endblock %}
+{% block content %}
+<div id="walk" data-list="{{ lst.id }}">
+  <div class="row">
+    <h1 class="grow" style="margin-bottom:.3rem">{{ lst.name }}</h1>
+    <button class="small" id="toggle-map">Map</button>
+  </div>
+  <div class="progress" style="margin-bottom:.3rem"><i id="bar" style="width:0"></i></div>
+  <div class="row" style="margin-bottom:.8rem">
+    <small class="grow" id="progress-text">Loading…</small>
+    <small id="sync-text"></small>
+    <button class="small" id="sync-btn">Sync</button>
+  </div>
+  <div id="map" class="walk-map hidden"></div>
+  <div class="row" style="margin:.6rem 0">
+    <button class="primary grow" id="next-btn">Next door</button>
+    <label class="check" style="margin:0"><input type="checkbox" id="hide-done"> Hide done</label>
+  </div>
+  <div id="script" class="card hidden"></div>
+  <div id="doors"></div>
+</div>
+
+<div class="sheet-backdrop hidden" id="backdrop"></div>
+<div class="sheet hidden" id="sheet"></div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="{{ url_for('static', filename='js/canvass.js') }}"></script>
+{% endblock %}

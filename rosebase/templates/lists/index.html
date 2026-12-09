@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Lists{% endblock %}
+{% block content %}
+<div class="row"><h1 class="grow">Lists</h1>
+  <a class="btn small" href="{{ url_for('lists.turf_map') }}">Cut turf</a>
+  <a class="btn small primary" href="{{ url_for('voters.index') }}">New list from search</a></div>
+<div class="card">
+{% for l in lists %}
+  <a class="list-item" href="{{ url_for('lists.detail', lid=l.id) }}">
+    <span class="pill {{ 'rose' if l.status == 'open' else '' }}">{{ {'canvass':'Doors','phone':'Calls','text':'Texts'}[l.kind] }}</span>
+    <span class="grow"><span class="title">{{ l.name }}</span>{% if l.status == 'closed' %} <small>(closed)</small>{% endif %}<br>
+      <small>{{ l.done or 0 }}/{{ l.total }} done · {{ l.assignees or 'unassigned' }}{% if l.turf_name %} · {{ l.turf_name }}{% endif %}</small>
+      <div class="progress"><i style="width:{{ ((l.done or 0) / l.total * 100) if l.total else 0 }}%"></i></div></span>
+    <span>›</span></a>
+{% else %}<p class="muted">No lists yet. Search voters, then “Make a list from these voters”.</p>{% endfor %}
+</div>
+{% endblock %}

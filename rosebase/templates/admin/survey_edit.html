@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ s.name }}{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<form method="post">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="save">
+  <div class="card">
+    <label>Name</label><input name="name" value="{{ s.name }}">
+    <label>Door / phone script</label><textarea name="script" rows="6">{{ s.script }}</textarea>
+    <label>Text message template</label><textarea name="sms_template" rows="3">{{ s.sms_template }}</textarea>
+    <small class="muted">Placeholders: {first_name} {last_name} {volunteer} {chapter}. Always include an opt-out like “Reply STOP to opt out.”</small>
+    <label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if s.active }}> Active</label>
+  </div>
+  <h2>Questions</h2>
+  {% for q in questions %}
+  <div class="card">
+    <div class="form-grid">
+      <div style="grid-column:1/-1"><label>Question</label><input name="prompt_{{ q.id }}" value="{{ q.prompt }}"></div>
+      <div><label>Type</label><select name="kind_{{ q.id }}">{% for k, l in [('choice','Multiple choice'),('scale','1–5 scale'),('text','Free text')] %}<option value="{{ k }}" {{ 'selected' if q.kind == k }}>{{ l }}</option>{% endfor %}</select></div>
+      <div><label>Order</label><input name="pos_{{ q.id }}" type="number" value="{{ q.position }}"></div>
+    </div>
+    <label>Choices (one per line, multiple choice only)</label><textarea name="options_{{ q.id }}" rows="3">{{ q.options_text }}</textarea>
+    <label class="check"><input type="checkbox" name="del_{{ q.id }}" value="1"> Delete this question</label>
+  </div>
+  {% endfor %}
+  <div class="card">
+    <b>Add a question</b>
+    <label>Question</label><input name="new_prompt" placeholder="Would you come to a tenant meeting?">
+    <label>Type</label><select name="new_kind"><option value="choice">Multiple choice</option><option value="scale">1–5 scale</option><option value="text">Free text</option></select>
+    <label>Choices (one per line)</label><textarea name="new_options" rows="3" placeholder="Yes&#10;Maybe&#10;No"></textarea>
+  </div>
+  <p><button class="primary big">Save survey</button></p>
+</form>
+<p class="muted">Tip: keep one 1–5 “support” scale question — voter search can filter on it (1–2 supporters, 3 undecided, 4–5 opposed).</p>
+{% endblock %}

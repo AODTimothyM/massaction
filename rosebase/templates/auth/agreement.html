@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Volunteer agreement{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px;margin:1rem auto">
+  <h1>Before you start</h1>
+  <p>This app holds voter information that the chapter received under legal limits on how it may be used.
+     By continuing, you agree to:</p>
+  <ol>
+    <li>Use voter information <b>only</b> for {{ chapter }} voter contact and organizing work.</li>
+    <li>Never copy, screenshot, export, share or sell voter information, or use it for any personal,
+        commercial or harassment purpose.</li>
+    <li>Keep your login private and sign out on shared devices.</li>
+    <li>Record conversations honestly, and respect anyone who asks not to be contacted again.</li>
+    <li>Tell an organizer right away if you lose a phone that is signed in.</li>
+  </ol>
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <label class="check"><input type="checkbox" name="agree" value="yes" required> I agree</label>
+    <p><button class="primary big">Continue</button></p>
+  </form>
+  <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="link">Sign out</button></form>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Shifts{% endblock %}
+{% block content %}
+<h1>Shifts & events</h1>
+<div class="card">
+{% for e in events %}
+  <a class="list-item" href="{{ url_for('events.detail', eid=e.id) }}">
+    <span class="pill rose">{{ e.kind }}</span>
+    <span class="grow"><span class="title">{{ e.title }}</span><br>
+      <small>{{ e.starts_at[:16] }} · {{ e.location or 'TBA' }} · {{ e.signed }}{% if e.capacity %}/{{ e.capacity }}{% endif %} going</small></span>
+    {% if e.my_status == 'signed_up' %}<span class="pill ok">You're in</span>{% endif %}</a>
+{% else %}<p class="muted">Nothing scheduled.</p>{% endfor %}
+</div>
+
+{% if is_organizer %}
+<details class="card"><summary><b>New shift / event</b></summary>
+  <form method="post" action="{{ url_for('events.create') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <div class="form-grid">
+      <div><label>Title</label><input name="title" required placeholder="Saturday canvass — Main South"></div>
+      <div><label>Type</label><select name="kind">{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></div>
+      <div><label>Starts</label><input name="starts_at" type="datetime-local" required></div>
+      <div><label>Ends</label><input name="ends_at" type="datetime-local" required></div>
+      <div><label>Location</label><input name="location"></div>
+      <div><label>Capacity</label><input name="capacity" type="number" min="1"></div>
+      <div><label>List for this shift</label><select name="list_id"><option value="">None</option>{% for l in lists %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select></div>
+    </div>
+    <label>Details</label><textarea name="details" placeholder="Meet at…, bring…, parking…"></textarea>
+    <p><button class="primary">Create</button></p>
+  </form>
+</details>
+{% if past %}
+<h2>Past</h2>
+<div class="card">{% for e in past %}<a class="list-item" href="{{ url_for('events.detail', eid=e.id) }}"><span class="grow">{{ e.title }}<br><small>{{ e.starts_at[:10] }}</small></span><small>{{ e.attended }} attended</small></a>{% endfor %}</div>
+{% endif %}
+{% endif %}
+{% endblock %}

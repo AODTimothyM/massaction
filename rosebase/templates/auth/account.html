@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Account{% endblock %}
+{% block content %}
+<h1>{{ g.user.name }}</h1>
+<p class="muted">{{ g.user.email }} · {{ g.user.role }}</p>
+<div class="card">
+  <h2 style="margin-top:0">Change password</h2>
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <label>Current password</label><input type="password" name="current" autocomplete="current-password" required>
+    <label>New password (10+ characters)</label><input type="password" name="new" autocomplete="new-password" minlength="10" required>
+    <p><button class="primary">Update password</button></p>
+  </form>
+</div>
+<div class="card">
+  <p><b>Install on your phone:</b> on iPhone tap Share → <i>Add to Home Screen</i>; on Android tap ⋮ → <i>Install app</i>.</p>
+  <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button>Sign out</button></form>
+</div>
+{% endblock %}

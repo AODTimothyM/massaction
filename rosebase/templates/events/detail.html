@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ e.title }}{% endblock %}
+{% block content %}
+<h1>{{ e.title }}</h1>
+<div class="card">
+  <p><b>{{ e.starts_at[:16] }}</b> to {{ e.ends_at[11:16] }}<br>{{ e.location or 'Location TBA' }}</p>
+  {% if e.details %}<p style="white-space:pre-wrap">{{ e.details }}</p>{% endif %}
+  <p class="muted">{{ count }}{% if e.capacity %} of {{ e.capacity }}{% endif %} signed up</p>
+  <form method="post" action="{{ url_for('events.signup', eid=e.id) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    {% if mine and mine.status == 'signed_up' %}
+      <span class="pill ok">You're signed up</span> <button name="cancel" value="1" class="small">Can't make it</button>
+    {% else %}<button class="primary big">Sign me up</button>{% endif %}
+  </form>
+</div>
+{% if is_organizer %}
+<h2>Roster</h2>
+<div class="card">
+  {% for s in signups %}
+  <form method="post" action="{{ url_for('events.manage', eid=e.id) }}" class="list-item">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="mark"><input type="hidden" name="user_id" value="{{ s.user_id }}">
+    <span class="grow">{{ s.name }}<br><small>{{ s.phone or s.email }}</small></span>
+    <select name="status" onchange="this.form.submit()" style="width:auto">
+      {% for st in ['signed_up','attended','no_show','cancelled'] %}<option value="{{ st }}" {{ 'selected' if s.status == st }}>{{ st.replace('_',' ') }}</option>{% endfor %}
+    </select></form>
+  {% else %}<p class="muted">No sign-ups yet.</p>{% endfor %}
+  {% if e.list_id %}
+  <form method="post" action="{{ url_for('events.manage', eid=e.id) }}" style="margin-top:.6rem">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="assign_all">
+    <button>Give everyone access to “{{ e.list_name }}”</button></form>
+  {% endif %}
+</div>
+<form method="post" action="{{ url_for('events.manage', eid=e.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="delete"><button class="small" onclick="return confirm('Delete event?')">Delete event</button></form>
+{% endif %}
+{% endblock %}

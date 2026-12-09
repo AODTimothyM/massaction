@@ -1,0 +1,9 @@
+<div class="row" style="margin-bottom:1rem">
+  <a class="btn small" href="{{ url_for('admin.reports') }}">Reports</a>
+  <a class="btn small" href="{{ url_for('admin.people') }}">People</a>
+  <a class="btn small" href="{{ url_for('admin.surveys') }}">Scripts & surveys</a>
+  <a class="btn small" href="{{ url_for('lists.turf_map') }}">Turf</a>
+  <a class="btn small" href="{{ url_for('voters.tags') }}">Tags</a>
+  {% if is_admin %}<a class="btn small" href="{{ url_for('voters.import_start') }}">Import</a>
+  <a class="btn small" href="{{ url_for('admin.audit_log') }}">Audit log</a>{% endif %}
+</div>

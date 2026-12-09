@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ lst.name }}{% endblock %}
+{% block content %}
+<h1>{{ lst.name }}</h1>
+<p class="muted">{{ {'canvass':'Walk list','phone':'Phone bank','text':'Text bank'}[lst.kind] }}
+  · {{ lst.status }}{% if lst.turf_name %} · turf {{ lst.turf_name }}{% endif %} · survey {{ lst.survey_name or 'none' }}</p>
+
+<div class="grid" style="margin-bottom:1rem">
+  <div class="stat"><b>{{ progress.done or 0 }}/{{ progress.total }}</b><span>voters done</span></div>
+  {% if lst.kind == 'canvass' %}<div class="stat"><b>{{ progress.doors }}</b><span>doors</span></div>{% endif %}
+  {% for r in results if r.result == 'contacted' %}<div class="stat"><b>{{ r.n }}</b><span>conversations</span></div>{% endfor %}
+</div>
+
+<div class="row" style="margin-bottom:1rem">
+  <a class="btn primary" href="{{ url_for('canvass.walk', lid=lst.id) if lst.kind == 'canvass' else url_for('phone.work', lid=lst.id) }}">Open as volunteer</a>
+  {% if lst.kind == 'canvass' %}<a class="btn" href="{{ url_for('lists.printable', lid=lst.id) }}">Print walk sheet</a>{% endif %}
+</div>
+
+<h2>Who's working it</h2>
+<div class="card">
+  {% for a in assignees %}
+  <form method="post" action="{{ url_for('lists.update', lid=lst.id) }}" class="list-item">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="unassign"><input type="hidden" name="user_id" value="{{ a.id }}">
+    <span class="grow">{{ a.name }}</span><button class="small">Remove</button></form>
+  {% else %}<p class="muted">Nobody yet.</p>{% endfor %}
+  <form method="post" action="{{ url_for('lists.update', lid=lst.id) }}" class="row" style="margin-top:.6rem">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="assign">
+    <select name="user_id" class="grow" style="flex:1">{% for u in volunteers %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select>
+    <button class="primary">Assign</button></form>
+</div>
+
+<h2>Results</h2>
+<div class="card">
+  {% for r in results %}<div class="row"><span class="grow">{{ RESULT_LABELS.get(r.result, r.result) }}</span><b>{{ r.n }}</b></div>{% else %}<p class="muted">No results yet.</p>{% endfor %}
+</div>
+{% for (qid, prompt), answers in by_q.items() %}
+<div class="card"><b>{{ prompt }}</b>
+  {% for a in answers %}<div class="row"><span class="grow">{{ a.answer }}</span><b>{{ a.n }}</b></div>{% endfor %}</div>
+{% endfor %}
+{% if by_vol %}
+<div class="card"><b>By volunteer</b>
+  {% for v in by_vol %}<div class="row"><span class="grow">{{ v.name }}</span><span>{{ v.n }} attempts · {{ v.convos or 0 }} convos</span></div>{% endfor %}</div>
+{% endif %}
+
+<h2>Manage</h2>
+<form method="post" action="{{ url_for('lists.update', lid=lst.id) }}" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="rename">
+  <div class="form-grid"><div><label>Name</label><input name="name" value="{{ lst.name }}"></div>
+    <div><label>Survey</label><select name="survey_id"><option value="">None</option>{% for s in surveys %}<option value="{{ s.id }}" {{ 'selected' if s.id == lst.survey_id }}>{{ s.name }}</option>{% endfor %}</select></div></div>
+  <p><button>Save</button></p>
+</form>
+<div class="row">
+  {% for action, label, confirm in [('reset_skipped', 'Second pass: reopen not-homes', 'Put everyone without a final result back on the list?'),
+                                     ('close' if lst.status == 'open' else 'reopen', 'Close list' if lst.status == 'open' else 'Reopen list', ''),
+                                     ('delete', 'Delete list', 'Delete this list? Contact history is kept.')] %}
+  <form method="post" action="{{ url_for('lists.update', lid=lst.id) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="{{ action }}">
+    <button class="small" {% if confirm %}onclick="return confirm('{{ confirm }}')"{% endif %}>{{ label }}</button></form>
+  {% endfor %}
+  {% if lst.kind == 'canvass' %}
+  <form method="post" action="{{ url_for('lists.split', lid=lst.id) }}" class="row">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input name="parts" type="number" min="2" max="50" value="2" style="width:80px">
+    <button class="small" onclick="return confirm('Replace this list with smaller packets?')">Split into packets</button></form>
+  {% endif %}
+</div>
+{% endblock %}

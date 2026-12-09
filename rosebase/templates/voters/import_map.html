@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Map columns{% endblock %}
+{% block content %}
+<h1>Match the columns</h1>
+<p class="muted">We guessed where we could. Check each one, then import.</p>
+<form method="post" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div class="form-grid">
+  {% for field, (label, _a) in fields.items() %}
+    <div><label>{{ label }}</label>
+      <select name="{{ field }}"><option value="">— not in file —</option>
+        {% for h in headers %}<option value="{{ h }}" {{ 'selected' if guess.get(field) == h }}>{{ h }}</option>{% endfor %}
+      </select></div>
+  {% endfor %}
+  </div>
+  <p><button class="primary big">Import voters</button></p>
+</form>
+<h2>Preview</h2>
+<div class="table-wrap"><table>
+  <tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr>
+  {% for row in preview %}<tr>{% for c in row %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+</table></div>
+{% endblock %}

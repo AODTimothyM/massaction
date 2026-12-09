@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>{{ lst.name }}</title>
+<style>
+  body { font: 12px/1.35 system-ui, sans-serif; margin: 1.2cm; color: #000; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border-bottom: 1px solid #999; padding: 4px; text-align: left; vertical-align: top; }
+  .street { background: #eee; font-weight: 700; }
+  .box { display: inline-block; width: 11px; height: 11px; border: 1px solid #000; margin-right: 2px; }
+  .codes { font-size: 10px; margin: 6px 0; }
+  @media print { .noprint { display: none; } }
+</style></head>
+<body>
+<p class="noprint"><button onclick="print()">Print</button></p>
+<h1>{{ lst.name }}</h1>
+<div class="codes">Results: C = talked · NH = not home · R = refused · M = moved · LL = left lit · CB = come back.
+{% for q in questions %}<br>Q{{ loop.index }}: {{ q.prompt }}{% if q.kind == 'choice' %} ({{ q.options|fromjson|join(' / ') }}){% endif %}{% endfor %}
+<br><b>Confidential — return this sheet to your organizer. Do not copy.</b></div>
+{% if survey %}<p><i>{{ survey.script }}</i></p>{% endif %}
+<table>
+  <tr><th>Address</th><th>Name</th><th>Age/Party</th><th>Result</th>{% for q in questions %}<th>Q{{ loop.index }}</th>{% endfor %}<th>Notes</th></tr>
+  {% set ns = namespace(street='') %}
+  {% for v in rows %}
+    {% if v.street_name != ns.street %}{% set ns.street = v.street_name %}
+      <tr><td class="street" colspan="{{ 5 + questions|length }}">{{ v.street_name }}, {{ v.city }}</td></tr>{% endif %}
+    <tr><td>{{ v.street_number }}{% if v.unit %} #{{ v.unit }}{% endif %}</td><td>{{ v.first_name }} {{ v.last_name }}</td>
+      <td>{{ v.birth_year and (this_year - v.birth_year) or '' }} {{ v.party or '' }}</td>
+      <td><span class="box"></span>C <span class="box"></span>NH <span class="box"></span>R</td>
+      {% for q in questions %}<td></td>{% endfor %}<td style="width:20%"></td></tr>
+  {% endfor %}
+</table>
+</body></html>

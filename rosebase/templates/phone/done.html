@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="text-align:center">
+  <h1>Nobody left to {{ 'text' if lst.kind == 'text' else 'call' }} 🎉</h1>
+  <p class="muted">{% if remaining %}{{ remaining }} people are being worked by other volunteers right now.{% else %}This list is finished.{% endif %}</p>
+  <a class="btn primary" href="{{ url_for('auth.home') }}">Back home</a>
+</div>
+{% endblock %}

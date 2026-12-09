@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Scripts & surveys{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<h1>Scripts & surveys</h1>
+<form method="post" class="card row"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input name="name" placeholder="e.g. Rent control ballot question" required style="flex:1"><button class="primary">New survey</button></form>
+<div class="card">
+{% for s in surveys %}<a class="list-item" href="{{ url_for('admin.survey_edit', sid=s.id) }}"><span class="grow"><span class="title">{{ s.name }}</span>{% if not s.active %} <small>(archived)</small>{% endif %}<br><small>{{ s.nq }} questions</small></span>›</a>
+{% else %}<p class="muted">No surveys yet.</p>{% endfor %}
+</div>
+{% endblock %}

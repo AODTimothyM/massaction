@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Tags{% endblock %}
+{% block content %}
+<h1>Tags</h1>
+<p class="muted">Tags mark people for follow-up: “Wants to volunteer”, “Tenant union lead”, “Yard sign”, “Member prospect”.</p>
+<form method="post" class="card row">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input name="name" class="grow" placeholder="New tag name" required style="flex:1">
+  <input name="color" type="color" value="#d1202f" style="width:60px">
+  <button class="primary">Add</button>
+</form>
+<div class="card">
+{% for t in tags %}
+  <div class="list-item"><span class="pill" style="background:{{ t.color }};color:#fff">{{ t.name }}</span>
+    <span class="grow"><a href="{{ url_for('voters.index', tag=t.id) }}">{{ t.n }} people</a></span>
+    <form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="delete" value="{{ t.id }}"><button class="small" onclick="return confirm('Delete tag?')">Delete</button></form></div>
+{% else %}<p class="muted">No tags yet.</p>{% endfor %}
+</div>
+{% endblock %}

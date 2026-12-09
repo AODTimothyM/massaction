@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ v|fullname }}{% endblock %}
+{% block content %}
+<h1>{{ v|fullname }} {% if v.do_not_contact %}<span class="pill warn">Do not contact</span>{% endif %}</h1>
+<div class="card">
+  <div class="row">
+    <div class="grow">
+      <div>{{ v|address }}, {{ v.city or '' }} {{ v.zip or '' }}</div>
+      <small>Ward {{ v.ward or '?' }} · Precinct {{ v.precinct or '?' }} · Party {{ v.party or '?' }}{% if age %} · Age {{ age }}{% endif %} · Status {{ v.status or '?' }}</small>
+    </div>
+    {% if v.phone %}<a class="btn" href="tel:+1{{ v.phone }}">Call</a>{% endif %}
+  </div>
+  <div style="margin-top:.6rem">
+    {% for t in tags %}
+      <form method="post" action="{{ url_for('voters.tag', vid=v.id) }}" style="display:inline">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="tag_id" value="{{ t.id }}"><input type="hidden" name="remove" value="1">
+        <button class="small" style="border-color:{{ t.color }};color:{{ t.color }}" title="Remove tag">{{ t.name }} ×</button></form>
+    {% endfor %}
+    {% if all_tags %}
+    <form method="post" action="{{ url_for('voters.tag', vid=v.id) }}" class="row" style="margin-top:.5rem">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <select name="tag_id" class="grow">{% for t in all_tags %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select>
+      <button class="small">Add tag</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<h2>Contact history</h2>
+<div class="card">
+  {% for a in attempts %}
+    <div class="list-item"><div class="grow">
+      <b>{{ RESULT_LABELS.get(a.result, a.result) }}</b> <span class="pill">{{ a.method }}</span><br>
+      <small>{{ a.contacted_at[:16] }} · {{ a.volunteer or 'unknown' }}</small>
+      {% for r in by_attempt.get(a.id, []) %}<div><small>{{ r.prompt }}: <b>{{ r.answer }}</b></small></div>{% endfor %}
+      {% if a.notes %}<div>{{ a.notes }}</div>{% endif %}
+    </div></div>
+  {% else %}<p class="muted">No contact yet.</p>{% endfor %}
+  <details><summary>Log a contact</summary>
+    <form method="post" action="{{ url_for('voters.log_contact', vid=v.id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <div><label>How</label><select name="method"><option value="event">At an event</option><option value="door">Door</option><option value="phone">Phone</option><option value="text">Text</option><option value="other">Other</option></select></div>
+        <div><label>Result</label><select name="result">{% for k, lab in RESULT_LABELS.items() %}<option value="{{ k }}">{{ lab }}</option>{% endfor %}</select></div>
+      </div>
+      <label>Notes</label><textarea name="notes"></textarea>
+      <button class="primary">Save</button>
+    </form>
+  </details>
+</div>
+
+<h2>Details</h2>
+<form class="card" method="post" action="{{ url_for('voters.edit', vid=v.id) }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div class="form-grid">
+    <div><label>Phone</label><input name="phone" value="{{ v.phone or '' }}" inputmode="tel"></div>
+    <div><label>Email</label><input name="email" value="{{ v.email or '' }}" type="email"></div>
+  </div>
+  <label>Notes</label><textarea name="notes">{{ v.notes or '' }}</textarea>
+  <label class="check"><input type="checkbox" name="do_not_contact" value="1" {{ 'checked' if v.do_not_contact }}> Do not contact</label>
+  <p><button class="primary">Save</button></p>
+</form>
+
+{% if household %}
+<h2>Same address</h2>
+<div class="card">{% for h in household %}<a class="list-item" href="{{ url_for('voters.detail', vid=h.id) }}"><span class="grow">{{ h|fullname }} {% if h.unit %}<small>#{{ h.unit }}</small>{% endif %}</span><span>{{ h.party or '' }}</span></a>{% endfor %}</div>
+{% endif %}
+
+{% if history %}
+<h2>Vote history</h2>
+<div class="card">{% for h in history %}<span class="pill" style="margin:2px">{{ h.election_date }} {{ h.election_type or '' }} {{ h.party_ballot or '' }}</span>{% endfor %}</div>
+{% endif %}
+<p class="muted">Voter ID {{ v.state_voter_id or '—' }} · registered {{ v.registered_on or '?' }}</p>
+{% endblock %}

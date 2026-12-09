@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Voters{% endblock %}
+{% block content %}
+<div class="row"><h1 class="grow">Voters</h1>
+  <a class="btn small" href="{{ url_for('voters.tags') }}">Tags</a>
+  {% if is_admin %}<a class="btn small" href="{{ url_for('voters.import_start') }}">Import</a>{% endif %}
+</div>
+<form class="card" method="get">
+  {% include "voters/_filters.html" %}
+  <p class="row"><button class="primary">Search</button> <a href="{{ url_for('voters.index') }}">Clear</a></p>
+</form>
+
+{% if total is not none %}
+<div class="card">
+  <div class="row"><b class="grow">{{ "{:,}".format(total) }} voters match</b>
+    {% if is_admin and total %}<a class="btn small" href="{{ url_for('voters.export', **request.args) }}">Export CSV</a>{% endif %}</div>
+  {% if total %}
+  <details style="margin-top:.6rem"><summary><b>Make a list from these voters</b></summary>
+    <form method="post" action="{{ url_for('lists.create') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      {% for k, v in f.items() %}{% if k == 'party' %}{% for p in v %}<input type="hidden" name="party" value="{{ p }}">{% endfor %}{% else %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+      <div class="form-grid">
+        <div><label>List name</label><input name="name" required placeholder="Main South doors, Sat 12/13"></div>
+        <div><label>Type</label><select name="kind">
+          <option value="canvass">Door knocking (walk list)</option><option value="phone">Phone bank</option><option value="text">Text bank</option></select></div>
+        <div><label>Survey / script</label><select name="survey_id"><option value="">None</option>
+          {% for s in opts.surveys %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+        <div><label>Split walk list into packets</label><input name="split" type="number" min="1" max="50" value="1"></div>
+      </div>
+      <p class="muted">Voters marked “do not contact” are left out. Walk lists are sorted into walking order; call and text lists keep only voters with phone numbers.</p>
+      <button class="primary">Create list</button>
+    </form>
+  </details>
+  {% endif %}
+</div>
+<div class="table-wrap">
+<table>
+  <tr><th>Name</th><th>Address</th><th>City</th><th>W-P</th><th>Party</th><th>Phone</th></tr>
+  {% for v in rows %}
+  <tr><td><a href="{{ url_for('voters.detail', vid=v.id) }}">{{ v|fullname }}</a>{% if v.do_not_contact %} <span class="pill warn">DNC</span>{% endif %}</td>
+      <td>{{ v|address }}</td><td>{{ v.city or '' }}</td><td>{{ v.ward or '' }}-{{ v.precinct or '' }}</td>
+      <td>{{ v.party or '' }}</td><td>{{ '✓' if v.phone }}</td></tr>
+  {% endfor %}
+</table>
+</div>
+<p class="row">
+  {% if page > 1 %}<a class="btn small" href="{{ url_for('voters.index', **dict(request.args, page=page-1)) }}">‹ Prev</a>{% endif %}
+  {% if page * 50 < total %}<a class="btn small" href="{{ url_for('voters.index', **dict(request.args, page=page+1)) }}">Next ›</a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}

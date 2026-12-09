@@ -1,0 +1,16 @@
+{
+  "name": "RoseBase",
+  "short_name": "RoseBase",
+  "description": "Voter contact for canvassing, phone banking and text banking",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#d1202f",
+  "theme_color": "#d1202f",
+  "icons": [
+    { "src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

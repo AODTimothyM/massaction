@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Import{% endblock %}
+{% block content %}
+<h1>Import voter data</h1>
+<div class="card">
+  <h2 style="margin-top:0">Voter list (CSV)</h2>
+  <p>Upload a CSV (comma, pipe or tab separated). You'll match its columns on the next screen.
+     Re-uploading a newer list updates existing voters by voter ID, keeping phones, tags and contact history.</p>
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="kind" value="voters">
+    <input type="file" name="file" accept=".csv,.txt,.tsv" required>
+    <p><button class="primary">Upload & map columns</button></p>
+  </form>
+</div>
+<div class="card">
+  <h2 style="margin-top:0">Vote history (CSV)</h2>
+  <p>One row per voter per election, with columns like <i>Voter ID</i>, <i>Election Date</i>, <i>Election Type</i>, <i>Party</i>. Load the voter list first.</p>
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="kind" value="history">
+    <input type="file" name="file" accept=".csv,.txt,.tsv" required>
+    <p><button>Upload history</button></p>
+  </form>
+</div>
+<div class="card">
+  <h2 style="margin-top:0">Map coordinates</h2>
+  <p>Walk lists and turf need latitude/longitude. After importing, run the geocoder on the Pi (free, uses the U.S. Census geocoder):</p>
+  <pre style="white-space:pre-wrap">cd ~/rosebase && .venv/bin/python scripts/geocode.py</pre>
+</div>
+{% if recent %}
+<h2>Recent imports</h2>
+<div class="table-wrap"><table><tr><th>When</th><th>File</th><th>Rows</th><th>New</th><th>Updated</th><th>By</th></tr>
+{% for i in recent %}<tr><td>{{ i.at[:16] }}</td><td>{{ i.filename }}</td><td>{{ i.rows_in }}</td><td>{{ i.inserted }}</td><td>{{ i.updated }}</td><td>{{ i.name or '' }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}
