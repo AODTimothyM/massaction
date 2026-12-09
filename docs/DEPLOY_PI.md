@@ -1,4 +1,4 @@
-# Deploying RoseBase on a Raspberry Pi
+# Deploying MassAction on a Raspberry Pi
 
 Tested target: Raspberry Pi 4 or 5 on Raspberry Pi OS (Bookworm, 64-bit). Assumes the
 user `beaver`; change paths if yours differs. Uses port **8088** so it won't collide
@@ -9,27 +9,27 @@ with other services (e.g. something already on 7777).
 ```bash
 sudo apt update && sudo apt install -y python3-venv git sqlite3
 cd ~
-git clone git@github.com:<you>/<repo>.git rosebase
-cd rosebase
+git clone git@github.com:<you>/<repo>.git massaction
+cd massaction
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env            # set ROSEBASE_CHAPTER
-.venv/bin/flask --app rosebase init-db
-.venv/bin/flask --app rosebase create-admin
+cp .env.example .env            # set MASSACTION_CHAPTER
+.venv/bin/flask --app massaction init-db
+.venv/bin/flask --app massaction create-admin
 chmod 700 instance
 ```
 
 ## 2. Run it as a service
 
 ```bash
-sudo cp deploy/rosebase.service /etc/systemd/system/
+sudo cp deploy/massaction.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now rosebase
-systemctl status rosebase          # should be "active (running)"
+sudo systemctl enable --now massaction
+systemctl status massaction          # should be "active (running)"
 curl -I http://127.0.0.1:8088/login
 ```
 
-Logs: `journalctl -u rosebase -f`
+Logs: `journalctl -u massaction -f`
 
 ## 3. HTTPS (required)
 
@@ -43,14 +43,14 @@ Needs a domain on Cloudflare (free plan is fine).
 ```bash
 # install cloudflared for arm64 from Cloudflare's apt repo, then:
 cloudflared tunnel login
-cloudflared tunnel create rosebase
-cloudflared tunnel route dns rosebase canvass.yourchapter.org
+cloudflared tunnel create massaction
+cloudflared tunnel route dns massaction canvass.yourchapter.org
 ```
 
 `~/.cloudflared/config.yml`:
 
 ```yaml
-tunnel: rosebase
+tunnel: massaction
 credentials-file: /home/beaver/.cloudflared/<TUNNEL-ID>.json
 ingress:
   - hostname: canvass.yourchapter.org
@@ -80,7 +80,7 @@ The app is at `https://<pi-name>.<tailnet>.ts.net`. Most private, more setup per
 ```bash
 crontab -e
 # add:
-15 3 * * * /home/beaver/rosebase/scripts/backup.sh >> /home/beaver/rosebase/backups/backup.log 2>&1
+15 3 * * * /home/beaver/massaction/scripts/backup.sh >> /home/beaver/massaction/backups/backup.log 2>&1
 ```
 
 Copy `backups/` off the Pi regularly (encrypted USB drive, or `rclone` to encrypted
@@ -91,7 +91,7 @@ cloud storage). An SD card is not a backup — consider booting the Pi from an S
 1. In the app: **More → Import** → upload the CSV → check the column matches → Import.
 2. On the Pi, add map coordinates (free U.S. Census geocoder; sends addresses only):
    ```bash
-   cd ~/rosebase && .venv/bin/python scripts/geocode.py
+   cd ~/massaction && .venv/bin/python scripts/geocode.py
    ```
    Roughly 1,000 households per minute. Re-run after each new import — it only does
    addresses still missing coordinates.
@@ -99,10 +99,10 @@ cloud storage). An SD card is not a backup — consider booting the Pi from an S
 ## 6. Updating
 
 ```bash
-cd ~/rosebase && git pull
+cd ~/massaction && git pull
 .venv/bin/pip install -r requirements.txt
-.venv/bin/flask --app rosebase init-db     # adds any new tables; never deletes data
-sudo systemctl restart rosebase
+.venv/bin/flask --app massaction init-db     # adds any new tables; never deletes data
+sudo systemctl restart massaction
 ```
 
 ## Security checklist

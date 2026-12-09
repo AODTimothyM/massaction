@@ -11,11 +11,11 @@
   ];
   const LABEL = Object.fromEntries(RESULTS);
   const $ = (id) => document.getElementById(id);
-  const esc = RB.esc;
+  const esc = MA.esc;
 
   // ---- IndexedDB ---------------------------------------------------------
   const dbp = new Promise((resolve, reject) => {
-    const req = indexedDB.open("rosebase", 1);
+    const req = indexedDB.open("massaction", 1);
     req.onupgradeneeded = () => {
       req.result.createObjectStore("packets");
       req.result.createObjectStore("queue", { keyPath: "client_uuid" });
@@ -48,7 +48,7 @@
 
   async function load() {
     try {
-      const fresh = await RB.api(`/api/lists/${LIST_ID}/packet`);
+      const fresh = await MA.api(`/api/lists/${LIST_ID}/packet`);
       // Re-apply any results still waiting to sync so they don't "un-finish".
       const q = (await allQueued()).filter((a) => a.list_id === LIST_ID);
       applyLocal(fresh, q);
@@ -199,7 +199,7 @@
     try {
       const q = await allQueued();
       if (q.length) {
-        const res = await RB.api("/api/sync", { method: "POST", body: JSON.stringify({ attempts: q }) });
+        const res = await MA.api("/api/sync", { method: "POST", body: JSON.stringify({ attempts: q }) });
         await dequeue(res.accepted.filter(Boolean));
       }
     } catch (e) { /* stay queued */ }

@@ -15,13 +15,13 @@
   paint();
 })();
 
-window.RB = {
+window.MA = {
   csrf: () => document.querySelector('meta[name="csrf-token"]').content,
   async api(url, opts = {}) {
     const res = await fetch(url, {
       credentials: "same-origin",
       ...opts,
-      headers: { "Content-Type": "application/json", "X-CSRF-Token": RB.csrf(), ...(opts.headers || {}) },
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": MA.csrf(), ...(opts.headers || {}) },
     });
     if (!res.ok) throw new Error(res.status + " " + res.statusText);
     return res.json();

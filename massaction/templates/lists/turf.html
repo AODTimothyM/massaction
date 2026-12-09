@@ -34,7 +34,7 @@ const dots = L.layerGroup().addTo(map);
 async function loadDots() {
   if (map.getZoom() < 14) { dots.clearLayers(); return; }
   const b = map.getBounds();
-  const pts = await RB.api(`/api/turf/points?s=${b.getSouth()}&w=${b.getWest()}&n=${b.getNorth()}&e=${b.getEast()}`);
+  const pts = await MA.api(`/api/turf/points?s=${b.getSouth()}&w=${b.getWest()}&n=${b.getNorth()}&e=${b.getEast()}`);
   dots.clearLayers();
   pts.forEach(([lat, lng, n]) => L.circleMarker([lat, lng], { radius: Math.min(3 + n, 8), weight: 0, fillOpacity: .7, fillColor: "#333" })
     .bindTooltip(n + " voter" + (n > 1 ? "s" : "")).addTo(dots));
@@ -52,14 +52,14 @@ map.on(L.Draw.Event.CREATED, async (e) => {
   const name = prompt("Name this turf (e.g. “Main South A”)");
   if (!name) { drawn.removeLayer(e.layer); return; }
   try {
-    const res = await RB.api("/api/turf", { method: "POST", body: JSON.stringify({ name, geojson: e.layer.toGeoJSON().geometry }) });
+    const res = await MA.api("/api/turf", { method: "POST", body: JSON.stringify({ name, geojson: e.layer.toGeoJSON().geometry }) });
     alert(`Saved “${res.name}” — ${res.voters} voters inside.`);
     location.reload();
   } catch (err) { alert("Could not save: " + err.message); drawn.removeLayer(e.layer); }
 });
 document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
   if (!confirm("Delete this turf?")) return;
-  await RB.api("/api/turf/" + b.dataset.del, { method: "DELETE" });
+  await MA.api("/api/turf/" + b.dataset.del, { method: "DELETE" });
   location.reload();
 });
 </script>

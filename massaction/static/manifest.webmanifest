@@ -1,6 +1,6 @@
 {
-  "name": "RoseBase",
-  "short_name": "RoseBase",
+  "name": "MassAction",
+  "short_name": "MassAction",
   "description": "Voter contact for canvassing, phone banking and text banking",
   "start_url": "/",
   "scope": "/",

@@ -1,14 +1,14 @@
-// RoseBase service worker: caches the app shell + map libraries + recently viewed
+// MassAction service worker: caches the app shell + map libraries + recently viewed
 // map tiles so walk lists keep working with no signal. Voter data itself lives in
 // IndexedDB (see canvass.js), never in this cache.
-const VERSION = "rb-v1";
+const VERSION = "ma-v1";
 const SHELL = [
   "/static/css/app.css", "/static/js/app.js", "/static/js/canvass.js",
   "/static/icons/icon-192.png", "/manifest.webmanifest",
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css",
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
 ];
-const TILE_CACHE = "rb-tiles";
+const TILE_CACHE = "ma-tiles";
 const MAX_TILES = 1500;
 
 self.addEventListener("install", (e) => {

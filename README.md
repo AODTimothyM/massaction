@@ -1,9 +1,9 @@
-# 🌹 RoseBase
+# MassAction
 
 A self-hosted voter contact tool for chapter field campaigns — the core of what
 VAN/VoteBuilder does, sized for a volunteer chapter and runnable on a Raspberry Pi.
 
-Built for **Central Mass DSA** but nothing is chapter-specific (set `ROSEBASE_CHAPTER`).
+Built for **Central Mass DSA** but nothing is chapter-specific (set `MASSACTION_CHAPTER`).
 
 ## What it does
 
@@ -35,12 +35,12 @@ thousand voters and dozens of simultaneous volunteers on a Pi 4/5.
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-export ROSEBASE_INSECURE_COOKIES=1          # local http only
-flask --app rosebase init-db
-flask --app rosebase create-admin
+export MASSACTION_INSECURE_COOKIES=1          # local http only
+flask --app massaction init-db
+flask --app massaction create-admin
 python scripts/demo_data.py demo.csv        # 600 FAKE voters in Worcester
-flask --app rosebase import-voters demo.csv
-flask --app rosebase run --debug
+flask --app massaction import-voters demo.csv
+flask --app massaction run --debug
 ```
 
 Open http://localhost:5000.

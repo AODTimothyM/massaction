@@ -1,3 +1,3 @@
-from rosebase import create_app
+from massaction import create_app
 
 app = create_app()

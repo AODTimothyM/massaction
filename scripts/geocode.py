@@ -23,7 +23,7 @@ BATCH = 1000
 
 def default_db():
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    return os.environ.get("ROSEBASE_DB", os.path.join(here, "instance", "rosebase.sqlite3"))
+    return os.environ.get("MASSACTION_DB", os.path.join(here, "instance", "massaction.sqlite3"))
 
 
 def post_batch(rows):

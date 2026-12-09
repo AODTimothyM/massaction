@@ -1,4 +1,4 @@
-"""RoseBase — a self-hosted voter contact tool for organizing campaigns."""
+"""MassAction — a self-hosted voter contact tool for organizing campaigns."""
 import os
 import secrets
 from datetime import timedelta
@@ -13,13 +13,13 @@ def create_app(test_config=None):
     instance.mkdir(parents=True, exist_ok=True)
 
     app.config.update(
-        SECRET_KEY=os.environ.get("ROSEBASE_SECRET_KEY") or _load_or_make_secret(instance),
-        DATABASE=os.environ.get("ROSEBASE_DB", str(instance / "rosebase.sqlite3")),
-        CHAPTER_NAME=os.environ.get("ROSEBASE_CHAPTER", "Central Mass DSA"),
+        SECRET_KEY=os.environ.get("MASSACTION_SECRET_KEY") or _load_or_make_secret(instance),
+        DATABASE=os.environ.get("MASSACTION_DB", str(instance / "massaction.sqlite3")),
+        CHAPTER_NAME=os.environ.get("MASSACTION_CHAPTER", "Central Mass DSA"),
         MAX_CONTENT_LENGTH=200 * 1024 * 1024,  # voter file uploads
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=os.environ.get("ROSEBASE_INSECURE_COOKIES") != "1",
+        SESSION_COOKIE_SECURE=os.environ.get("MASSACTION_INSECURE_COOKIES") != "1",
         PERMANENT_SESSION_LIFETIME=timedelta(days=14),
         CLAIM_MINUTES=20,  # phone/text claim timeout
     )

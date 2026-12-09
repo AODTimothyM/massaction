@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Load FAKE demo voters around Worcester so you can try the app before the real list arrives.
 
-    .venv/bin/python scripts/demo_data.py demo.csv && flask --app rosebase import-voters demo.csv
+    .venv/bin/python scripts/demo_data.py demo.csv && flask --app massaction import-voters demo.csv
 
 Every name and address here is made up.
 """

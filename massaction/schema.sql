@@ -1,4 +1,4 @@
--- RoseBase schema (SQLite). Applied by `flask --app rosebase init-db`.
+-- MassAction schema (SQLite). Applied by `flask --app massaction init-db`.
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS users (

@@ -41,7 +41,7 @@ their own phone. That avoids SMS-vendor costs and carrier registration, but:
 
 ## Keeping data safe
 
-- The database lives only on the Pi (`instance/rosebase.sqlite3`). **Never commit it
+- The database lives only on the Pi (`instance/massaction.sqlite3`). **Never commit it
   or any CSV to git** — `.gitignore` blocks `*.csv`, `*.sqlite3` and `instance/`.
 - Delete uploaded CSVs from laptops and email after import.
 - Offline walk packets are stored on volunteers' phones until the page is cleared.

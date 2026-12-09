@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 from werkzeug.security import generate_password_hash
 
-from rosebase import create_app
-from rosebase.db import execute, init_db, query
-from rosebase.geo import point_in_polygon, walk_order
-from rosebase.importer import guess_mapping, import_csv
+from massaction import create_app
+from massaction.db import execute, init_db, query
+from massaction.geo import point_in_polygon, walk_order
+from massaction.importer import guess_mapping, import_csv
 
 ROOT = Path(__file__).resolve().parents[1]
 
