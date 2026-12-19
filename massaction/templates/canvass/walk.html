@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 {% endblock %}
 {% block content %}
-<div id="walk" data-list="{{ lst.id }}">
+<div id="walk" data-list="{{ lst.id }}" data-tiles="{{ tiles|tojson|forceescape }}">
   <div class="row">
     <h1 class="grow" style="margin-bottom:.3rem">{{ lst.name }}</h1>
     <button class="small" id="toggle-map">Map</button>

@@ -23,8 +23,9 @@
 <script>
 const turfs = {{ turfs|tojson }};
 const map = L.map("map").setView({{ center|tojson }}, 14);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+const tiles = {{ tiles|tojson }};
+L.tileLayer(tiles.url, { maxZoom: 19, attribution: tiles.attribution,
+  referrerPolicy: "strict-origin-when-cross-origin" }).addTo(map);
 const saved = L.featureGroup().addTo(map);
 turfs.forEach(t => L.geoJSON(JSON.parse(t.geojson), { style: { color: "#d1202f", weight: 2, fillOpacity: .08 } })
   .bindTooltip(t.name).addTo(saved));

@@ -22,6 +22,11 @@ def create_app(test_config=None):
         SESSION_COOKIE_SECURE=os.environ.get("MASSACTION_INSECURE_COOKIES") != "1",
         PERMANENT_SESSION_LIFETIME=timedelta(days=14),
         CLAIM_MINUTES=20,  # phone/text claim timeout
+        # Map tiles. Default is OpenStreetMap's free volunteer servers; point this at
+        # another provider (or your own tile server) if your chapter outgrows them.
+        TILE_URL=os.environ.get("MASSACTION_TILE_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png"),
+        TILE_ATTRIBUTION=os.environ.get("MASSACTION_TILE_ATTRIBUTION",
+                                        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'),
     )
     if test_config:
         app.config.update(test_config)
@@ -57,13 +62,15 @@ def create_app(test_config=None):
         theme = (user["theme"] if user else request.cookies.get("ma_theme")) or "system"
         return {"csrf_token": session["_csrf"], "chapter": app.config["CHAPTER_NAME"],
                 "theme": theme if theme in ("system", "light", "dark") else "system",
+                "tiles": {"url": app.config["TILE_URL"], "attribution": app.config["TILE_ATTRIBUTION"]},
                 "text_size": (user["text_size"] if user else "normal") or "normal"}
 
     @app.after_request
     def security_headers(resp):
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("X-Frame-Options", "DENY")
-        resp.headers.setdefault("Referrer-Policy", "same-origin")
+        # Other sites (map tiles) see only our site address, never page paths or IDs.
+        resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         if request.path.startswith("/api/") or "text/html" in resp.content_type:
             resp.headers.setdefault("Cache-Control", "no-store")
         return resp

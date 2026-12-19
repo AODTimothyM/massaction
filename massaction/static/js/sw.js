@@ -1,7 +1,7 @@
 // MassAction service worker: caches the app shell + map libraries + recently viewed
 // map tiles so walk lists keep working with no signal. Voter data itself lives in
 // IndexedDB (see canvass.js), never in this cache.
-const VERSION = "ma-v2";
+const VERSION = "ma-v3";
 const SHELL = [
   "/static/css/app.css", "/static/js/app.js", "/static/js/canvass.js",
   "/static/icons/icon-192.png", "/manifest.webmanifest",
@@ -31,8 +31,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // Map tiles: cache-first.
-  if (url.hostname.endsWith("tile.openstreetmap.org")) {
+  // Map tiles (any provider using the usual /z/x/y.png layout): cache-first.
+  if (url.origin !== self.location.origin && /\/\d+\/\d+\/\d+(@2x)?\.(png|jpg|webp)$/.test(url.pathname)) {
     e.respondWith(caches.open(TILE_CACHE).then(async (c) => {
       const hit = await c.match(req);
       if (hit) return hit;

@@ -222,8 +222,9 @@
     el.classList.toggle("hidden");
     if (!el.classList.contains("hidden") && !map && window.L) {
       map = L.map("map");
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-        { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(map);
+      const tiles = JSON.parse(root.dataset.tiles);
+      L.tileLayer(tiles.url, { maxZoom: 19, attribution: tiles.attribution,
+        referrerPolicy: "strict-origin-when-cross-origin" }).addTo(map);
       map.locate({ watch: true, enableHighAccuracy: true });
       let me = null;
       map.on("locationfound", (e) => { me ? me.setLatLng(e.latlng) : (me = L.circleMarker(e.latlng, { radius: 7, color: "#1a73e8", fillOpacity: 1 }).addTo(map)); });
