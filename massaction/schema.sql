@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS users (
     active        INTEGER NOT NULL DEFAULT 1,
     signed_agreement_at TEXT,          -- volunteer data-use agreement
     created_at    TEXT NOT NULL DEFAULT (datetime('now')),
-    last_login_at TEXT
+    last_login_at TEXT,
+    theme         TEXT NOT NULL DEFAULT 'system',   -- system | light | dark
+    text_size     TEXT NOT NULL DEFAULT 'normal'    -- normal | large
 );
 
 CREATE TABLE IF NOT EXISTS voters (
@@ -29,6 +31,7 @@ CREATE TABLE IF NOT EXISTS voters (
     lat             REAL, lng REAL,
     household_key   TEXT,                      -- normalized address, groups doors
     do_not_contact  INTEGER NOT NULL DEFAULT 0,
+    is_demo         INTEGER NOT NULL DEFAULT 0,   -- fake test/demo voter
     notes           TEXT,
     imported_at     TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at      TEXT NOT NULL DEFAULT (datetime('now'))

@@ -121,8 +121,17 @@ def home():
         """SELECT e.* FROM events e JOIN event_signups s ON s.event_id = e.id
            WHERE s.user_id = ? AND s.status = 'signed_up' AND e.ends_at >= datetime('now', 'localtime')
            ORDER BY e.starts_at LIMIT 5""", (uid,))
-    stats = None
+    stats = setup = None
     if is_organizer():
+        setup = query("""SELECT
+            (SELECT COUNT(*) FROM voters) AS voters,
+            (SELECT COUNT(*) FROM voters WHERE is_demo = 1) AS demo,
+            (SELECT COUNT(*) FROM voters WHERE lat IS NOT NULL) AS mapped,
+            (SELECT COUNT(*) FROM surveys) AS surveys,
+            (SELECT COUNT(*) FROM turfs) AS turfs,
+            (SELECT COUNT(*) FROM lists) AS lists,
+            (SELECT COUNT(*) FROM events) AS events,
+            (SELECT COUNT(*) FROM users WHERE active = 1) AS people""", one=True)
         stats = query(
             """SELECT
                  (SELECT COUNT(*) FROM voters) AS voters,
@@ -134,12 +143,22 @@ def home():
     mine = query(
         """SELECT COUNT(*) AS n, SUM(result = 'contacted') AS convos FROM contact_attempts
            WHERE user_id = ?""", (uid,), one=True)
-    return render_template("home.html", my_lists=my_lists, my_events=my_events, stats=stats, mine=mine)
+    return render_template("home.html", my_lists=my_lists, my_events=my_events, stats=stats, mine=mine,
+                           setup=setup)
 
 
-@bp.route("/account", methods=["GET", "POST"])
+@bp.route("/settings", methods=["GET", "POST"])
 @login_required
 def account():
+    if request.method == "POST" and request.form.get("action") == "display":
+        theme = request.form.get("theme") if request.form.get("theme") in ("system", "light", "dark") else "system"
+        size = "large" if request.form.get("text_size") == "large" else "normal"
+        execute("UPDATE users SET theme = ?, text_size = ? WHERE id = ?", (theme, size, g.user["id"]))
+        resp = redirect(url_for("auth.account"))
+        # remembered on this device too, so the sign-in page matches
+        resp.set_cookie("ma_theme", theme, max_age=31536000, samesite="Lax")
+        flash("Display settings saved.", "ok")
+        return resp
     if request.method == "POST":
         cur, new = request.form.get("current", ""), request.form.get("new", "")
         if not check_password_hash(g.user["password_hash"], cur):
@@ -151,3 +170,8 @@ def account():
             audit("changed_password")
             flash("Password updated.", "ok")
     return render_template("auth/account.html")
+
+
+@bp.route("/account")
+def old_account():
+    return redirect(url_for("auth.account"))

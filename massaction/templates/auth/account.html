@@ -1,19 +1,54 @@
 {% extends "base.html" %}
-{% block title %}Account{% endblock %}
+{% block title %}Settings{% endblock %}
 {% block content %}
-<h1>{{ g.user.name }}</h1>
-<p class="muted">{{ g.user.email }} · {{ g.user.role }}</p>
+<h1>Settings</h1>
+
+<form method="post" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="display">
+  <h2 style="margin-top:0">Display</h2>
+  <label id="theme-l">Appearance</label>
+  <div class="segmented" role="radiogroup" aria-labelledby="theme-l">
+    {% for val, lab in [('system', 'Automatic'), ('light', 'Light'), ('dark', 'Dark')] %}
+    <label><input type="radio" name="theme" value="{{ val }}" {{ 'checked' if g.user.theme == val }} data-preview="theme"><span>{{ lab }}</span></label>
+    {% endfor %}
+  </div>
+  <p class="help">Automatic follows your phone's light or dark mode.</p>
+  <label id="size-l">Text size</label>
+  <div class="segmented" role="radiogroup" aria-labelledby="size-l">
+    {% for val, lab in [('normal', 'Normal'), ('large', 'Large')] %}
+    <label><input type="radio" name="text_size" value="{{ val }}" {{ 'checked' if g.user.text_size == val }} data-preview="text"><span>{{ lab }}</span></label>
+    {% endfor %}
+  </div>
+  <p><button class="primary">Save display settings</button></p>
+</form>
+
 <div class="card">
-  <h2 style="margin-top:0">Change password</h2>
-  <form method="post">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <label>Current password</label><input type="password" name="current" autocomplete="current-password" required>
-    <label>New password (10+ characters)</label><input type="password" name="new" autocomplete="new-password" minlength="10" required>
-    <p><button class="primary">Update password</button></p>
-  </form>
+  <h2 style="margin-top:0">Your account</h2>
+  <p><b>{{ g.user.name }}</b><br><span class="muted">{{ g.user.email }} · {{ g.user.role }}</span></p>
+  <details><summary>Change password</summary>
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <label for="cur">Current password</label><input id="cur" type="password" name="current" autocomplete="current-password" required>
+      <label for="new">New password (10+ characters)</label><input id="new" type="password" name="new" autocomplete="new-password" minlength="10" required>
+      <p><button class="primary">Update password</button></p>
+    </form>
+  </details>
 </div>
+
 <div class="card">
-  <p><b>Install on your phone:</b> on iPhone tap Share → <i>Add to Home Screen</i>; on Android tap ⋮ → <i>Install app</i>.</p>
-  <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button>Sign out</button></form>
+  <h2 style="margin-top:0">Put MassAction on your home screen</h2>
+  <p><b>iPhone:</b> in Safari, tap Share <span aria-hidden="true">⎋</span>, then <i>Add to Home Screen</i>.<br>
+     <b>Android:</b> in Chrome, tap ⋮, then <i>Install app</i> or <i>Add to Home screen</i>.</p>
+  <p class="help">It then opens like a normal app, and walk lists keep working when you lose signal.</p>
 </div>
+
+<form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="big">Sign out</button></form>
+{% endblock %}
+{% block scripts %}
+<script>
+// Preview the choice immediately, before saving.
+document.querySelectorAll("[data-preview]").forEach((r) => r.addEventListener("change", () => {
+  document.documentElement.dataset[r.dataset.preview] = r.value;
+}));
+</script>
 {% endblock %}

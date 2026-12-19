@@ -28,12 +28,12 @@
 {% endfor %}
 
 <h2>Top volunteers</h2>
-<div class="table-wrap"><table><tr><th>Name</th><th>Attempts</th><th>Conversations</th></tr>
-  {% for l in leaders %}<tr><td>{{ l.name }}</td><td>{{ l.attempts }}</td><td>{{ l.convos }}</td></tr>{% endfor %}</table></div>
+<div class="table-wrap"><table class="stack"><tr><th>Name</th><th>Attempts</th><th>Conversations</th></tr>
+  {% for l in leaders %}<tr><td class="lead">{{ l.name }}</td><td data-label="Attempts">{{ l.attempts }}</td><td data-label="Conversations">{{ l.convos }}</td></tr>{% endfor %}</table></div>
 
 <h2>By ward & precinct</h2>
-<div class="table-wrap"><table><tr><th>City</th><th>Ward</th><th>Precinct</th><th>Attempts</th><th>Conversations</th></tr>
-  {% for a in by_area %}<tr><td>{{ a.city }}</td><td>{{ a.ward or '' }}</td><td>{{ a.precinct or '' }}</td><td>{{ a.attempts }}</td><td>{{ a.convos }}</td></tr>{% endfor %}</table></div>
+<div class="table-wrap"><table class="stack"><tr><th>City</th><th>Ward</th><th>Precinct</th><th>Attempts</th><th>Conversations</th></tr>
+  {% for a in by_area %}<tr><td class="lead">{{ a.city }}{% if a.ward %} · Ward {{ a.ward }}{% endif %}{% if a.precinct %} · Pct {{ a.precinct }}{% endif %}</td><td data-label="Ward">{{ a.ward or '–' }}</td><td data-label="Precinct">{{ a.precinct or '–' }}</td><td data-label="Attempts">{{ a.attempts }}</td><td data-label="Conversations">{{ a.convos }}</td></tr>{% endfor %}</table></div>
 {% endblock %}
 {% block scripts %}
 <script>

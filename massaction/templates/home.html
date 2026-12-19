@@ -1,6 +1,27 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Hi {{ g.user.name.split()[0] }}</h1>
+{% if setup and setup.demo %}
+<div class="banner"><span class="grow">Test data is loaded: {{ "{:,}".format(setup.demo) }} fake voters.</span>{% if is_admin %}<a href="{{ url_for('admin.demo') }}">Manage</a>{% endif %}</div>
+{% endif %}
+
+{% if setup and not (setup.voters and setup.surveys and setup.lists and setup.events) %}
+<div class="card">
+  <h2 style="margin-top:0">Getting started</h2>
+  <ol class="steps">
+    <li class="{{ 'done' if setup.voters }}"><div><span class="t"><b>Load voters</b></span>
+      <div class="help">{% if is_admin %}<a href="{{ url_for('voters.import_start') }}">Import your list</a> or <a href="{{ url_for('admin.demo') }}">create test data</a> to practise.{% else %}Ask an admin to import the voter list.{% endif %}</div></div></li>
+    <li class="{{ 'done' if setup.surveys }}"><div><span class="t"><b>Write a script</b></span>
+      <div class="help"><a href="{{ url_for('admin.surveys') }}">Scripts & surveys</a>: what volunteers say and ask.</div></div></li>
+    <li class="{{ 'done' if setup.turfs }}"><div><span class="t"><b>Draw turf</b></span> <small class="muted">(optional)</small>
+      <div class="help"><a href="{{ url_for('lists.turf_map') }}">Outline neighborhoods</a> on the map.</div></div></li>
+    <li class="{{ 'done' if setup.lists }}"><div><span class="t"><b>Make a list</b></span>
+      <div class="help"><a href="{{ url_for('voters.index') }}">Search voters</a>, then tap “Make a list”.</div></div></li>
+    <li class="{{ 'done' if setup.events }}"><div><span class="t"><b>Schedule a shift</b></span>
+      <div class="help"><a href="{{ url_for('events.index') }}">Add a canvass or phone bank</a> and invite volunteers.</div></div></li>
+  </ol>
+</div>
+{% endif %}
 
 {% if stats %}
 <div class="grid" style="margin-bottom:1rem">

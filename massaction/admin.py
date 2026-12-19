@@ -49,6 +49,37 @@ def people():
     return render_template("admin/people.html", users=users, roles=ROLES)
 
 
+@bp.route("/more")
+@role_required("organizer")
+def more():
+    from .demo import counts
+    return render_template("admin/more.html", demo=counts())
+
+
+@bp.route("/demo", methods=["GET", "POST"])
+@role_required("admin")
+def demo():
+    from .demo import TOWNS, clear, counts, generate
+    if request.method == "POST":
+        if request.form.get("action") == "clear":
+            res = clear()
+            audit("demo_clear", res)
+            flash(f"Removed {res['removed_voters']:,} demo voters and {res['removed_attempts']:,} demo contacts. "
+                  "Real voters were not touched.", "ok")
+        else:
+            n = max(10, min(int(request.form.get("voters") or 500), 25000))
+            towns = request.form.getlist("towns") or ["Worcester"]
+            res = generate(n, towns, history=bool(request.form.get("history")),
+                           activity=bool(request.form.get("activity")))
+            audit("demo_generate", res)
+            msg = f"Created {res['voters']:,} fake voters in {', '.join(res['towns'])}."
+            if res.get("contact_attempts"):
+                msg += f" Added {res['contact_attempts']} fake door knocks on “{res['demo_list']}”."
+            flash(msg, "ok")
+        return redirect(url_for("admin.demo"))
+    return render_template("admin/demo.html", towns=list(TOWNS), c=counts())
+
+
 # ---- surveys ------------------------------------------------------------
 
 @bp.route("/surveys", methods=["GET", "POST"])

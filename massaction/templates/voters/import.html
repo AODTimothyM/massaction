@@ -23,13 +23,14 @@
 </div>
 <div class="card">
   <h2 style="margin-top:0">Map coordinates</h2>
+  <p class="help">No list yet? <a href="{{ url_for('admin.demo') }}">Create test data</a> to practise first.</p>
   <p>Walk lists and turf need latitude/longitude. After importing, run the geocoder on the Pi (free, uses the U.S. Census geocoder):</p>
   <pre style="white-space:pre-wrap">cd ~/massaction && .venv/bin/python scripts/geocode.py</pre>
 </div>
 {% if recent %}
 <h2>Recent imports</h2>
-<div class="table-wrap"><table><tr><th>When</th><th>File</th><th>Rows</th><th>New</th><th>Updated</th><th>By</th></tr>
-{% for i in recent %}<tr><td>{{ i.at[:16] }}</td><td>{{ i.filename }}</td><td>{{ i.rows_in }}</td><td>{{ i.inserted }}</td><td>{{ i.updated }}</td><td>{{ i.name or '' }}</td></tr>{% endfor %}
+<div class="table-wrap"><table class="stack"><tr><th>File</th><th>When</th><th>Rows</th><th>New</th><th>Updated</th><th>By</th></tr>
+{% for i in recent %}<tr><td class="lead">{{ i.filename }}</td><td data-label="When">{{ i.at[:16] }}</td><td data-label="Rows">{{ i.rows_in }}</td><td data-label="New">{{ i.inserted }}</td><td data-label="Updated">{{ i.updated }}</td><td data-label="By">{{ i.name or '' }}</td></tr>{% endfor %}
 </table></div>
 {% endif %}
 {% endblock %}

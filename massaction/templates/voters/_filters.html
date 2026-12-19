@@ -1,37 +1,49 @@
-{# Search filters, shared by voter search. `f` = current filters, `opts` = filter_options() #}
+{# Search filters. `f` = current filters, `opts` = filter_options() #}
+{% set advanced = ['ward','precinct','zip','tag','exclude_tag','min_age','max_age','voted_in','min_votes','support','status','has_phone','geocoded','demo'] %}
+<label for="q">Search</label>
+<input id="q" name="q" type="search" value="{{ f.q or '' }}" placeholder="Name, street, phone or voter ID" enterkeyhint="search">
 <div class="form-grid">
-  <div><label>Name, street, phone or voter ID</label><input name="q" value="{{ f.q or '' }}" placeholder="e.g. Garcia or Main St"></div>
-  <div><label>City / town</label><select name="city"><option value="">Any</option>
+  <div><label for="city">City / town</label><select id="city" name="city"><option value="">Any</option>
     {% for c in opts.cities %}<option {{ 'selected' if f.city == c }}>{{ c }}</option>{% endfor %}</select></div>
-  <div><label>Ward</label><input name="ward" value="{{ f.ward or '' }}"></div>
-  <div><label>Precinct</label><input name="precinct" value="{{ f.precinct or '' }}"></div>
-  <div><label>ZIP</label><input name="zip" value="{{ f.zip or '' }}" inputmode="numeric"></div>
-  <div><label>Turf</label><select name="turf_id"><option value="">Any</option>
+  <div><label for="turf">Turf</label><select id="turf" name="turf_id"><option value="">Any</option>
     {% for t in opts.turfs %}<option value="{{ t.id }}" {{ 'selected' if f.turf_id|string == t.id|string }}>{{ t.name }}</option>{% endfor %}</select></div>
-  <div><label>Tagged</label><select name="tag"><option value="">Any</option>
-    {% for t in opts.tags %}<option value="{{ t.id }}" {{ 'selected' if f.tag|string == t.id|string }}>{{ t.name }}</option>{% endfor %}</select></div>
-  <div><label>Not tagged</label><select name="exclude_tag"><option value="">—</option>
-    {% for t in opts.tags %}<option value="{{ t.id }}" {{ 'selected' if f.exclude_tag|string == t.id|string }}>{{ t.name }}</option>{% endfor %}</select></div>
-  <div><label>Age from</label><input name="min_age" value="{{ f.min_age or '' }}" inputmode="numeric"></div>
-  <div><label>Age to</label><input name="max_age" value="{{ f.max_age or '' }}" inputmode="numeric"></div>
-  <div><label>Voted in</label><select name="voted_in"><option value="">Any</option>
-    {% for e in opts.elections %}<option {{ 'selected' if f.voted_in == e }}>{{ e }}</option>{% endfor %}</select></div>
-  <div><label>Voted at least (last 6 yrs)</label><input name="min_votes" value="{{ f.min_votes or '' }}" inputmode="numeric" placeholder="times"></div>
-  <div><label>Contact history</label><select name="contact">
+  <div><label for="contact">Contact history</label><select id="contact" name="contact">
     {% for val, lab in [('', 'Any'), ('never', 'Never attempted'), ('no_convo', 'No conversation yet'), ('convo', 'Had a conversation')] %}
       <option value="{{ val }}" {{ 'selected' if (f.contact or '') == val }}>{{ lab }}</option>{% endfor %}</select></div>
-  <div><label>Support score</label><select name="support">
-    {% for val, lab in [('', 'Any'), ('1,2', 'Supporters (1–2)'), ('3', 'Undecided (3)'), ('4,5', 'Opposed (4–5)')] %}
-      <option value="{{ val }}" {{ 'selected' if (f.support or '') == val }}>{{ lab }}</option>{% endfor %}</select></div>
-  <div><label>Status</label><select name="status">
-    {% for val, lab in [('', 'Any'), ('A', 'Active'), ('I', 'Inactive')] %}
-      <option value="{{ val }}" {{ 'selected' if (f.status or '') == val }}>{{ lab }}</option>{% endfor %}</select></div>
 </div>
+{% if opts.parties %}
 <label>Party</label>
 <div class="choices">
-  {% for p in opts.parties %}<label><input type="checkbox" name="party" value="{{ p }}" {{ 'checked' if p in (f.party or []) }}><span>{{ p }}</span></label>{% endfor %}
+  {% for p in opts.parties %}<label><input type="checkbox" name="party" value="{{ p }}" {{ 'checked' if p in (f.party or []) }}><span>{{ {'D':'Democrat','R':'Republican','U':'Unenrolled','L':'Libertarian','G':'Green-Rainbow','J':'Working Families'}.get(p, p) }}</span></label>{% endfor %}
 </div>
-<div class="row" style="margin-top:.6rem">
-  <label class="check"><input type="checkbox" name="has_phone" value="1" {{ 'checked' if f.has_phone }}> Has phone</label>
-  <label class="check"><input type="checkbox" name="geocoded" value="1" {{ 'checked' if f.geocoded }}> On the map</label>
-</div>
+{% endif %}
+<details style="margin-top:.8rem" {{ 'open' if f.keys()|select('in', advanced)|list }}>
+  <summary>More filters</summary>
+  <div class="form-grid">
+    <div><label>Ward</label><input name="ward" value="{{ f.ward or '' }}" inputmode="numeric"></div>
+    <div><label>Precinct</label><input name="precinct" value="{{ f.precinct or '' }}" inputmode="numeric"></div>
+    <div><label>ZIP</label><input name="zip" value="{{ f.zip or '' }}" inputmode="numeric"></div>
+    <div><label>Tagged</label><select name="tag"><option value="">Any</option>
+      {% for t in opts.tags %}<option value="{{ t.id }}" {{ 'selected' if f.tag|string == t.id|string }}>{{ t.name }}</option>{% endfor %}</select></div>
+    <div><label>Not tagged</label><select name="exclude_tag"><option value="">—</option>
+      {% for t in opts.tags %}<option value="{{ t.id }}" {{ 'selected' if f.exclude_tag|string == t.id|string }}>{{ t.name }}</option>{% endfor %}</select></div>
+    <div><label>Age from</label><input name="min_age" value="{{ f.min_age or '' }}" inputmode="numeric"></div>
+    <div><label>Age to</label><input name="max_age" value="{{ f.max_age or '' }}" inputmode="numeric"></div>
+    <div><label>Voted in</label><select name="voted_in"><option value="">Any</option>
+      {% for e in opts.elections %}<option {{ 'selected' if f.voted_in == e }}>{{ e }}</option>{% endfor %}</select></div>
+    <div><label>Voted at least (last 6 yrs)</label><input name="min_votes" value="{{ f.min_votes or '' }}" inputmode="numeric" placeholder="times"></div>
+    <div><label>Support score</label><select name="support">
+      {% for val, lab in [('', 'Any'), ('1,2', 'Supporters (1–2)'), ('3', 'Undecided (3)'), ('4,5', 'Opposed (4–5)')] %}
+        <option value="{{ val }}" {{ 'selected' if (f.support or '') == val }}>{{ lab }}</option>{% endfor %}</select></div>
+    <div><label>Status</label><select name="status">
+      {% for val, lab in [('', 'Any'), ('A', 'Active'), ('I', 'Inactive')] %}
+        <option value="{{ val }}" {{ 'selected' if (f.status or '') == val }}>{{ lab }}</option>{% endfor %}</select></div>
+    <div><label>Data</label><select name="demo">
+      {% for val, lab in [('', 'Real and test'), ('0', 'Real voters only'), ('1', 'Test data only')] %}
+        <option value="{{ val }}" {{ 'selected' if (f.demo or '') == val }}>{{ lab }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="row" style="margin-top:.6rem">
+    <label class="check"><input type="checkbox" name="has_phone" value="1" {{ 'checked' if f.has_phone }}> Has phone</label>
+    <label class="check"><input type="checkbox" name="geocoded" value="1" {{ 'checked' if f.geocoded }}> On the map</label>
+  </div>
+</details>

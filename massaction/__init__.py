@@ -52,7 +52,12 @@ def create_app(test_config=None):
     def inject():
         if "_csrf" not in session:
             session["_csrf"] = secrets.token_urlsafe(24)
-        return {"csrf_token": session["_csrf"], "chapter": app.config["CHAPTER_NAME"]}
+        from flask import g
+        user = g.get("user")
+        theme = (user["theme"] if user else request.cookies.get("ma_theme")) or "system"
+        return {"csrf_token": session["_csrf"], "chapter": app.config["CHAPTER_NAME"],
+                "theme": theme if theme in ("system", "light", "dark") else "system",
+                "text_size": (user["text_size"] if user else "normal") or "normal"}
 
     @app.after_request
     def security_headers(resp):

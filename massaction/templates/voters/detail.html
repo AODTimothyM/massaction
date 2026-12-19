@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ v|fullname }}{% endblock %}
 {% block content %}
-<h1>{{ v|fullname }} {% if v.do_not_contact %}<span class="pill warn">Do not contact</span>{% endif %}</h1>
+<h1>{{ v|fullname }} {% if v.is_demo %}<span class="pill warn">DEMO</span>{% endif %} {% if v.do_not_contact %}<span class="pill warn">Do not contact</span>{% endif %}</h1>
 <div class="card">
   <div class="row">
     <div class="grow">

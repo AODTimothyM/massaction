@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Test data{% endblock %}
+{% block content %}
+<p style="margin:0 0 .4rem"><a href="{{ url_for('admin.more') }}">‹ More</a></p>
+<h1>Test & demo data</h1>
+<p class="muted">Make a pretend voter file so you can try MassAction, train volunteers, or show it off without using real people's information.</p>
+
+<div class="grid" style="margin-bottom:1rem">
+  <div class="stat"><b>{{ "{:,}".format(c.voters) }}</b><span>fake voters</span></div>
+  <div class="stat"><b>{{ "{:,}".format(c.real_voters) }}</b><span>real voters</span></div>
+  <div class="stat"><b>{{ "{:,}".format(c.attempts) }}</b><span>fake contacts</span></div>
+</div>
+
+<form method="post" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="generate">
+  <h2 style="margin-top:0">Create fake voters</h2>
+  <label for="voters">How many voters</label>
+  <input id="voters" name="voters" type="number" min="10" max="25000" step="10" value="1000" inputmode="numeric">
+  <p class="help">1,000 takes a few seconds on the Pi. Up to 25,000 at a time.</p>
+  <label>Towns</label>
+  <div class="choices">
+    {% for t in towns %}<label><input type="checkbox" name="towns" value="{{ t }}" {{ 'checked' if t == 'Worcester' }}><span>{{ t }}</span></label>{% endfor %}
+  </div>
+  <label class="check" style="margin-top:1rem"><input type="checkbox" name="history" value="1" checked> Add vote history (past elections)</label>
+  <label class="check"><input type="checkbox" name="activity" value="1" checked> Add sample canvassing results</label>
+  <p class="help">Sample results add a “[Demo] Tenant rights survey”, a practice walk list and four weeks of pretend door knocks, so Reports has something to show.</p>
+  <p class="sticky-save"><button class="primary big">Create test data</button></p>
+</form>
+
+<div class="card">
+  <h2 style="margin-top:0">How test data stays safe</h2>
+  <ul>
+    <li>Every fake voter has a <span class="pill warn">DEMO</span> label and a voter ID starting with <code>DEMO-</code>.</li>
+    <li>Names are random, and houses are placed on invented spots near each town centre, so map dots won't line up with real streets.</li>
+    <li>Phone numbers use the 555-0100 to 555-0199 range reserved for fiction, so practice calls and texts can't reach a real person.</li>
+    <li>You can mix test data with a real list, and remove only the test data later.</li>
+  </ul>
+</div>
+
+{% if c.voters %}
+<form method="post" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="clear">
+  <h2 style="margin-top:0">Remove test data</h2>
+  <p>Deletes the {{ "{:,}".format(c.voters) }} fake voters{% if c.towns %} in {{ c.towns|join(', ') }}{% endif %}, their contact history, demo volunteers, the demo survey, and any list made only of fake voters. Real voters are not touched.</p>
+  <button class="big" onclick="return confirm('Remove all test data? This cannot be undone.')">Remove all test data</button>
+</form>
+{% endif %}
+{% endblock %}

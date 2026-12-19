@@ -101,7 +101,7 @@ cloud storage). An SD card is not a backup — consider booting the Pi from an S
 ```bash
 cd ~/massaction && git pull
 .venv/bin/pip install -r requirements.txt
-.venv/bin/flask --app massaction init-db     # adds any new tables; never deletes data
+.venv/bin/flask --app massaction init-db     # adds any new tables/columns; never deletes data
 sudo systemctl restart massaction
 ```
 

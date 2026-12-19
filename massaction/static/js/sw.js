@@ -1,7 +1,7 @@
 // MassAction service worker: caches the app shell + map libraries + recently viewed
 // map tiles so walk lists keep working with no signal. Voter data itself lives in
 // IndexedDB (see canvass.js), never in this cache.
-const VERSION = "ma-v1";
+const VERSION = "ma-v2";
 const SHELL = [
   "/static/css/app.css", "/static/js/app.js", "/static/js/canvass.js",
   "/static/icons/icon-192.png", "/manifest.webmanifest",
@@ -42,12 +42,14 @@ self.addEventListener("fetch", (e) => {
     }));
     return;
   }
-  // Static + CDN: cache-first.
+  // Static + CDN: serve the cached copy instantly, refresh it in the background
+  // (so app updates reach phones on the next open, and it still works offline).
   if (url.pathname.startsWith("/static/") || url.hostname === "cdnjs.cloudflare.com") {
-    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) caches.open(VERSION).then((c) => c.put(req, res.clone()));
-      return res;
-    })));
+    e.respondWith(caches.open(VERSION).then(async (c) => {
+      const hit = await c.match(req);
+      const fresh = fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => hit);
+      return hit || fresh;
+    }));
     return;
   }
   // Walk-list pages: network-first, fall back to the last copy (data comes from IndexedDB).

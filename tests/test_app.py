@@ -1,7 +1,5 @@
 import io
 import re
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -11,6 +9,7 @@ from massaction import create_app
 from massaction.db import execute, init_db, query
 from massaction.geo import point_in_polygon, walk_order
 from massaction.importer import guess_mapping, import_csv
+from massaction.demo import clear, counts, generate
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,19 +18,14 @@ ROOT = Path(__file__).resolve().parents[1]
 def app(tmp_path):
     app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "t.sqlite3"),
                       "SESSION_COOKIE_SECURE": False})
-    demo = tmp_path / "demo.csv"
-    subprocess.run([sys.executable, str(ROOT / "scripts/demo_data.py"), str(demo)], check=True, capture_output=True)
     with app.app_context():
         init_db()
         for name, email, role in [("Ada Admin", "admin@x.org", "admin"), ("Olu Organizer", "org@x.org", "organizer"),
                                   ("Val Volunteer", "vol@x.org", "volunteer"), ("Pat Other", "pat@x.org", "volunteer")]:
             execute("INSERT INTO users (name, email, password_hash, role, signed_agreement_at) VALUES (?,?,?,?, datetime('now'))",
                     (name, email, generate_password_hash("password123"), role))
-        with open(demo, newline="") as f:
-            header = f.readline()
-        with open(demo, newline="") as f:
-            stats = import_csv(f, guess_mapping(header))
-        assert stats["inserted"] == 600
+        res = generate(600, ["Worcester"], history=True, seed=7)
+        assert res["voters"] == 600
     return app
 
 
@@ -62,11 +56,12 @@ def test_mapping_guess():
 
 def test_reimport_updates_not_duplicates(app, tmp_path):
     with app.app_context():
-        csvtext = "Voter ID Number,First Name,Last Name,City/Town\nDEMO00001,Changed,Name,Worcester\n"
+        vid = query("SELECT state_voter_id FROM voters LIMIT 1", one=True)[0]
+        csvtext = f"Voter ID Number,First Name,Last Name,City/Town\n{vid},Changed,Name,Worcester\n"
         stats = import_csv(io.StringIO(csvtext), guess_mapping(csvtext.splitlines()[0]))
         assert stats == {"rows": 1, "inserted": 0, "updated": 1, "skipped": 0}
         assert query("SELECT COUNT(*) n FROM voters", one=True)["n"] == 600
-        v = query("SELECT * FROM voters WHERE state_voter_id='DEMO00001'", one=True)
+        v = query("SELECT * FROM voters WHERE state_voter_id = ?", (vid,), one=True)
         assert v["first_name"] == "Changed" and v["lat"] is not None  # coords kept
 
 
@@ -86,8 +81,8 @@ def test_csrf_required(app):
 def test_all_pages_render(app):
     c = client_for(app, "admin@x.org")
     for url in ["/", "/voters", "/voters?city=Worcester", "/voters/1", "/lists", "/turf", "/events",
-                "/people", "/surveys", "/reports", "/audit", "/import", "/tags", "/account",
-                "/manifest.webmanifest", "/sw.js"]:
+                "/people", "/surveys", "/reports", "/audit", "/import", "/tags",
+                "/manifest.webmanifest", "/sw.js", "/more", "/demo", "/settings", "/voters?demo=1&ward=3"]:
         r = c.get(url)
         assert r.status_code == 200, (url, r.status_code)
 
@@ -97,8 +92,8 @@ def test_canvass_flow(app):
     post(org, "/surveys", {"name": "Rent survey"})
     sid = 1
     # turf around part of the demo area
-    poly = {"type": "Polygon", "coordinates": [[[-71.830, 42.250], [-71.800, 42.250], [-71.800, 42.262],
-                                                [-71.830, 42.262], [-71.830, 42.250]]]}
+    poly = {"type": "Polygon", "coordinates": [[[-71.84, 42.24], [-71.80, 42.24], [-71.80, 42.27],
+                                                [-71.84, 42.27], [-71.84, 42.24]]]}
     r = org.post("/api/turf", json={"name": "Main South A", "geojson": poly}, headers={"X-CSRF-Token": org.token})
     assert r.status_code == 200 and r.json["voters"] > 0
     tid = r.json["id"]
@@ -186,3 +181,65 @@ def test_volunteer_must_sign_agreement(app):
         execute("UPDATE users SET signed_agreement_at = NULL WHERE email = 'vol@x.org'")
     c = client_for(app, "vol@x.org")
     assert "/agreement" in c.get("/").location
+
+
+def test_demo_generate_and_clear(app):
+    org = client_for(app, "admin@x.org")
+    with app.app_context():
+        # a real voter that must survive clearing
+        execute("INSERT INTO voters (state_voter_id, first_name, last_name, city) VALUES ('REAL1','Real','Person','Worcester')")
+        before = counts()
+        assert before["voters"] == 600 and before["real_voters"] == 1
+        # fictional phone range only
+        bad = query("SELECT COUNT(*) n FROM voters WHERE is_demo = 1 AND phone IS NOT NULL "
+                    "AND substr(phone, 4, 5) NOT BETWEEN '55501' AND '55501~'", one=True)["n"]
+        assert bad == 0
+        assert query("SELECT COUNT(*) n FROM vote_history", one=True)["n"] > 0
+    r = post(org, "/demo", {"voters": "300", "towns": ["Fitchburg", "Gardner"], "history": "1", "activity": "1"},
+             follow_redirects=True)
+    assert b"Created 300 fake voters" in r.data
+    assert b"DEMO" in org.get("/voters?city=Fitchburg").data
+    rep = org.get("/reports").data
+    assert b"Would you come to a tenant meeting?" in rep
+    with app.app_context():
+        assert counts()["voters"] == 900 and counts()["attempts"] > 0
+    r = post(org, "/demo", {"action": "clear"}, follow_redirects=True)
+    assert b"Removed 900 demo voters" in r.data
+    with app.app_context():
+        c = counts()
+        assert c["voters"] == 0 and c["users"] == 0 and c["real_voters"] == 1
+        assert query("SELECT COUNT(*) n FROM lists", one=True)["n"] == 0
+        assert query("SELECT COUNT(*) n FROM surveys WHERE name LIKE '[Demo]%'", one=True)["n"] == 0
+
+
+def test_demo_page_admin_only(app):
+    assert client_for(app, "org@x.org").get("/demo").status_code == 403
+
+
+def test_theme_setting(app):
+    c = client_for(app, "vol@x.org")
+    assert b'data-theme="system"' in c.get("/").data
+    r = post(c, "/settings", {"action": "display", "theme": "dark", "text_size": "large"})
+    assert "ma_theme=dark" in r.headers.get("Set-Cookie", "")
+    page = c.get("/").data
+    assert b'data-theme="dark"' in page and b'data-text="large"' in page
+    # sign-in page remembers the device's choice
+    c.post("/logout", data={"_csrf": c.token})
+    assert b'data-theme="dark"' in c.get("/login").data
+
+
+def test_migration_adds_columns(tmp_path):
+    import sqlite3
+    path = tmp_path / "old.sqlite3"
+    old = sqlite3.connect(path)
+    old.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, email TEXT UNIQUE, phone TEXT, "
+                "password_hash TEXT, role TEXT, active INTEGER, signed_agreement_at TEXT, created_at TEXT, last_login_at TEXT)")
+    old.execute("CREATE TABLE voters (id INTEGER PRIMARY KEY, state_voter_id TEXT UNIQUE, first_name TEXT, "
+                "last_name TEXT, household_key TEXT, lat REAL, lng REAL, city TEXT, ward TEXT, precinct TEXT)")
+    old.commit(); old.close()
+    app = create_app({"TESTING": True, "DATABASE": str(path)})
+    with app.app_context():
+        init_db()
+        cols = {r["name"] for r in query("PRAGMA table_info(users)")}
+        assert {"theme", "text_size"} <= cols
+        assert "is_demo" in {r["name"] for r in query("PRAGMA table_info(voters)")}

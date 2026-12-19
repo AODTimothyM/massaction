@@ -18,6 +18,8 @@ Built for **Central Mass DSA** but nothing is chapter-specific (set `MASSACTION_
 | **Surveys & scripts** | Script with `{first_name}` `{volunteer}` `{chapter}` placeholders, multiple-choice / 1–5 scale / free-text questions |
 | **Volunteers & shifts** | Accounts with roles, shift sign-ups with capacity, attendance, auto-access to the shift's list |
 | **Reports** | Daily doors/calls/texts/conversations, survey results, volunteer leaderboard, ward/precinct breakdown |
+| **Test & demo data** | Admins create fake voters for any of 12 central MA towns (with vote history and sample canvass results) from More → Test data, and remove them in one tap. Fake phones use the 555-01xx fiction range |
+| **Easy to use** | Dark mode (automatic, light or dark) and large text in Settings; a getting-started checklist; layouts built for phones first, with tables that turn into cards on small screens |
 | **Safeguards** | Volunteers only see voters on lists assigned to them; data-use agreement on first login; audit log of views, edits, imports, exports, prints; CSRF protection; login throttling; exports admin-only |
 
 **Roles:** *volunteer* (works assigned lists) → *organizer* (search, turf, lists, shifts, surveys) → *admin* (import/export, accounts, audit log).
@@ -38,8 +40,7 @@ pip install -r requirements.txt
 export MASSACTION_INSECURE_COOKIES=1          # local http only
 flask --app massaction init-db
 flask --app massaction create-admin
-python scripts/demo_data.py demo.csv        # 600 FAKE voters in Worcester
-flask --app massaction import-voters demo.csv
+flask --app massaction demo-data --voters 1000 --town Worcester --activity   # FAKE voters to play with
 flask --app massaction run --debug
 ```
 
@@ -55,9 +56,27 @@ Tunnel or Tailscale, nightly backups. Runs on port 8088 alongside other services
 See **[docs/DATA_AND_PRIVACY.md](docs/DATA_AND_PRIVACY.md)** — where Massachusetts voter
 lists come from, the limits on using them, and how to keep them safe.
 
+## Test and demo data
+
+Admins can fill the app with pretend voters to try features, train volunteers, or
+demo MassAction at a meeting, without touching real people's information.
+
+- **In the app:** More → *Test data*, pick towns and a number, tap *Create test data*.
+- **From the Pi's terminal:**
+  ```bash
+  .venv/bin/flask --app massaction demo-data --voters 2000 --town Worcester --town Fitchburg --activity
+  .venv/bin/flask --app massaction demo-clear      # removes only fake data
+  ```
+
+Fake voters carry a **DEMO** label, voter IDs starting `DEMO-`, invented house
+positions, and phone numbers in the 555-0100–0199 range reserved for fiction.
+"Remove all test data" deletes them along with their contact history, the demo
+volunteers and the demo survey; real voters are untouched. Voter search has a
+*Data* filter (More filters) to show real voters only.
+
 ## Typical campaign workflow
 
-1. **Admin** imports the voter list (More → Import), then runs `scripts/geocode.py` on the Pi.
+1. **Admin** imports the voter list (More → Import voters), then runs `scripts/geocode.py` on the Pi. (No list yet? Use More → Test data.)
 2. **Organizer** writes a script & survey (More → Scripts & surveys).
 3. Cut turf on the map (Lists → Cut turf).
 4. Search voters (e.g. turf = Main South A, party D + U, never contacted) → *Make a list* → walk list, split into 6 packets.

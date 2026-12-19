@@ -6,7 +6,7 @@ from .geo import bbox, in_turf, polygon_rings
 
 FILTER_KEYS = ["q", "city", "ward", "precinct", "zip", "party", "status", "tag", "exclude_tag",
                "min_age", "max_age", "voted_in", "min_votes", "has_phone", "geocoded",
-               "contact", "turf_id", "support"]
+               "contact", "turf_id", "support", "demo"]
 
 
 def filters_from(args):
@@ -73,6 +73,8 @@ def build_where(f, for_list=False):
                         WHERE a.voter_id = v.id AND q.kind = 'scale' AND r.answer IN (%s))"""
                      % ",".join("?" * len(f["support"].split(","))))
         args += f["support"].split(",")
+    if f.get("demo") in ("0", "1"):
+        where.append("v.is_demo = ?"); args.append(int(f["demo"]))
     if for_list:
         where.append("v.do_not_contact = 0")
     if f.get("turf_id"):
